@@ -1,0 +1,302 @@
+<script setup lang="ts">
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { useAuthStore } from '@/stores/auth'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import BrandLogo from '@/components/ui/BrandLogo.vue'
+import LanguageSwitch from '@/components/ui/LanguageSwitch.vue'
+import { navItems } from './navItems'
+
+// Layout for every admin page: sidebar on big screens, slide-in menu on phones.
+const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
+
+const menuOpen = ref(false)
+const loggingOut = ref(false)
+const menuButton = ref<HTMLButtonElement | null>(null)
+const closeButton = ref<HTMLButtonElement | null>(null)
+
+async function openMenu() {
+  menuOpen.value = true
+  await nextTick()
+  closeButton.value?.focus()
+}
+
+function closeMenu() {
+  if (!menuOpen.value) return
+  menuOpen.value = false
+  menuButton.value?.focus()
+}
+
+// Close the phone menu after choosing a page
+watch(
+  () => route.fullPath,
+  () => {
+    menuOpen.value = false
+  },
+)
+
+function onKey(event: KeyboardEvent) {
+  if (event.key === 'Escape') closeMenu()
+}
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+
+async function logout() {
+  loggingOut.value = true
+  await auth.logout()
+  loggingOut.value = false
+  router.replace({ name: 'login' })
+}
+</script>
+
+<template>
+  <a class="skip" href="#main">{{ t('app.skipToContent') }}</a>
+
+  <div class="shell">
+    <!-- Phone top bar -->
+    <header class="mobile-bar">
+      <button ref="menuButton" type="button" class="btn btn-ghost icon-btn" :aria-label="t('nav.openMenu')" :aria-expanded="menuOpen" aria-controls="sidebar" @click="openMenu">
+        <AppIcon name="menu" />
+      </button>
+      <BrandLogo show-admin />
+      <LanguageSwitch />
+    </header>
+
+    <div v-if="menuOpen" class="backdrop" aria-hidden="true" @click="closeMenu" />
+
+    <aside id="sidebar" class="sidebar" :class="{ open: menuOpen }">
+      <div class="sidebar-head">
+        <BrandLogo show-admin />
+        <button ref="closeButton" type="button" class="btn btn-ghost icon-btn close" :aria-label="t('nav.closeMenu')" @click="closeMenu">
+          <AppIcon name="close" />
+        </button>
+      </div>
+
+      <nav :aria-label="t('nav.mainNav')">
+        <ul>
+          <li v-for="item in navItems" :key="item.name">
+            <RouterLink :to="{ name: item.name }" class="nav-link" :class="{ active: route.name === item.name }" :aria-current="route.name === item.name ? 'page' : undefined">
+              <AppIcon :name="item.icon" />
+              <span>{{ t(item.labelKey) }}</span>
+            </RouterLink>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="desktop-only">
+          <LanguageSwitch />
+        </div>
+        <p v-if="auth.user" class="who">
+          <span class="who-name">{{ auth.user.name }}</span>
+          <span class="who-mail">{{ auth.user.email }}</span>
+        </p>
+        <button type="button" class="btn btn-ghost logout" :disabled="loggingOut" @click="logout">
+          <AppIcon name="logout" />
+          {{ t('nav.logout') }}
+        </button>
+      </div>
+    </aside>
+
+    <main id="main" class="main" tabindex="-1">
+      <RouterView />
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.skip {
+  position: absolute;
+  inset-inline-start: 8px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px 14px;
+  background: var(--brand-brown);
+  color: #fff;
+  border-radius: var(--radius);
+}
+.skip:focus {
+  top: 8px;
+}
+
+.shell {
+  min-height: 100vh;
+}
+
+/* Phone first: top bar + slide-in menu */
+.mobile-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.icon-btn {
+  width: 44px;
+  padding: 0;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(20, 14, 10, 0.45);
+}
+
+.sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 0;
+  z-index: 40;
+  width: min(280px, 85vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-inline-end: 1px solid var(--border);
+  transform: translateX(-105%);
+  transition: transform var(--dur-base) var(--ease-out);
+  visibility: hidden;
+}
+[dir='rtl'] .sidebar {
+  transform: translateX(105%);
+}
+.sidebar.open,
+[dir='rtl'] .sidebar.open {
+  transform: translateX(0);
+  visibility: visible;
+}
+
+.sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+}
+
+nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 10px;
+}
+nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.nav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  text-decoration: none;
+  font-weight: 550;
+  font-size: 15px;
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+.nav-link:hover {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+.nav-link:active {
+  transform: scale(0.99);
+}
+.nav-link.active {
+  background: var(--brand-blue-soft);
+  color: var(--info);
+  font-weight: 650;
+}
+/* Small bar on the reading-start side of the current page */
+.nav-link.active::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -10px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--brand-blue);
+}
+[dir='rtl'] .nav-link.active::before {
+  border-radius: 3px 0 0 3px;
+}
+
+.sidebar-foot {
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--border);
+}
+.who {
+  display: grid;
+  margin: 0;
+  font-size: 14px;
+}
+.who-name {
+  font-weight: 700;
+}
+.who-mail {
+  color: var(--text-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.logout {
+  justify-content: flex-start;
+  padding: 0 4px;
+}
+.desktop-only {
+  display: none;
+}
+
+.main {
+  padding: 16px;
+  outline: none;
+}
+
+/* Big screens: sidebar always visible */
+@media (min-width: 960px) {
+  .mobile-bar,
+  .backdrop,
+  .close {
+    display: none;
+  }
+  .desktop-only {
+    display: block;
+  }
+  .sidebar,
+  [dir='rtl'] .sidebar {
+    transform: none;
+    visibility: visible;
+    transition: none;
+    width: 250px;
+  }
+  .main {
+    margin-inline-start: 250px;
+    padding: 28px 32px;
+    max-width: 1280px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
+  }
+}
+</style>
