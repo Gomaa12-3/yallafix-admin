@@ -1,0 +1,305 @@
+// In-memory test database for the admin app.
+// Changes (approve, suspend, ...) last until the page is reloaded.
+// When the Laravel API is ready, set VITE_USE_MOCK=false and this file is no longer used.
+import type {
+  AddedService,
+  AgreementVersion,
+  BusinessRule,
+  Category,
+  CustomerReport,
+  FaultClaim,
+  ProviderApplication,
+  ProviderDetail,
+  RequestDetail,
+  Review,
+  UnpaidFeeCase,
+} from '../types'
+
+export const ADMIN_NAME = 'Haneen'
+
+export function ago(minutes: number) {
+  return new Date(Date.now() - minutes * 60_000).toISOString()
+}
+export function inMinutes(minutes: number) {
+  return new Date(Date.now() + minutes * 60_000).toISOString()
+}
+export function clone<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T
+}
+
+const photo = (seed: string) => `https://picsum.photos/seed/yf-${seed}/480/360`
+
+// ---------- Categories ----------
+export const categories: Category[] = [
+  { id: 'cat-1', nameEn: 'Plumbing', nameAr: 'سباكة', description: 'Leaks, pipes, heaters and bathroom fittings.', icon: 'droplet', coverPercent: 50, providers: 41, openRequests: 9 },
+  { id: 'cat-2', nameEn: 'Electrical', nameAr: 'كهرباء', description: 'Wiring, sockets, lights and breakers.', icon: 'bolt', coverPercent: 50, providers: 37, openRequests: 7 },
+  { id: 'cat-3', nameEn: 'AC repair', nameAr: 'تصليح تكييف', description: 'Cleaning, gas refill and repair of split units.', icon: 'snow', coverPercent: 40, providers: 26, openRequests: 11 },
+  { id: 'cat-4', nameEn: 'Carpentry', nameAr: 'نجارة', description: 'Doors, cupboards, kitchens and furniture fixes.', icon: 'hammer', coverPercent: 50, providers: 22, openRequests: 5 },
+  { id: 'cat-5', nameEn: 'Painting', nameAr: 'نقاشة', description: 'Interior walls, ceilings and touch-ups.', icon: 'brush', coverPercent: 30, providers: 18, openRequests: 4 },
+  { id: 'cat-6', nameEn: 'Cleaning', nameAr: 'تنظيف', description: 'Deep cleaning of flats after moving or renovation.', icon: 'sparkle', coverPercent: 30, providers: 29, openRequests: 6 },
+  { id: 'cat-7', nameEn: 'Appliance repair', nameAr: 'تصليح أجهزة', description: 'Washing machines, fridges and ovens.', icon: 'tool', coverPercent: 40, providers: 13, openRequests: 0 },
+  { id: 'cat-8', nameEn: 'Pest control', nameAr: 'مكافحة حشرات', description: 'Cockroaches, ants and bed bugs.', icon: 'shield', coverPercent: 30, providers: 0, openRequests: 0 },
+]
+
+// ---------- Applications ----------
+export const applications: ProviderApplication[] = [
+  {
+    id: 'app-77',
+    providerName: 'Ahmed Samir',
+    phone: '+20 112 584 3197',
+    city: 'Cairo',
+    areas: ['Nasr City', 'Heliopolis', 'New Cairo'],
+    submittedAt: ago(130),
+    status: 'pendingReview',
+    idDocument: {
+      type: 'nationalId',
+      numberEnding: '4831',
+      nameMatches: true,
+      expiresOn: '2031-04-17',
+      photos: [
+        { src: photo('id-front-77'), label: 'Front' },
+        { src: photo('id-back-77'), label: 'Back' },
+      ],
+    },
+    portfolio: [
+      { src: photo('pf-77-1'), caption: 'Kitchen sink replacement' },
+      { src: photo('pf-77-2'), caption: 'Bathroom pipes, before tiling' },
+      { src: photo('pf-77-3'), caption: 'Water heater installation' },
+      { src: photo('pf-77-4'), caption: 'Leak repair under floor' },
+    ],
+    quality: { portfolioItems: 4, minPortfolioItems: 3, experienceYears: 9 },
+    services: [{ category: 'Plumbing', priceFrom: 250, priceTo: 1500, deposit: 25 }],
+    agreement: { version: 'Provider contract v3', signedAt: ago(140) },
+  },
+  {
+    id: 'app-76',
+    providerName: 'Youssef Ali',
+    phone: '+20 100 731 5520',
+    city: 'Giza',
+    areas: ['Dokki', 'Mohandessin', '6th of October'],
+    submittedAt: ago(2900),
+    status: 'pendingReview',
+    idDocument: {
+      type: 'nationalId',
+      numberEnding: '0917',
+      nameMatches: false,
+      expiresOn: '2027-01-05',
+      photos: [
+        { src: photo('id-front-76'), label: 'Front' },
+        { src: photo('id-back-76'), label: 'Back' },
+      ],
+    },
+    portfolio: [
+      { src: photo('pf-76-1'), caption: 'Split unit cleaning' },
+      { src: photo('pf-76-2'), caption: 'Outdoor unit mounting' },
+    ],
+    quality: { portfolioItems: 2, minPortfolioItems: 3, experienceYears: 4 },
+    services: [{ category: 'AC repair', priceFrom: 300, priceTo: 2200, deposit: 30 }],
+    agreement: { version: 'Provider contract v3', signedAt: ago(2910) },
+  },
+  {
+    id: 'app-74',
+    providerName: 'Mariam Fathy',
+    phone: '+20 122 408 6643',
+    city: 'Alexandria',
+    areas: ['Smouha', 'Sidi Gaber'],
+    submittedAt: ago(4400),
+    status: 'changesRequested',
+    idDocument: {
+      type: 'nationalId',
+      numberEnding: '2266',
+      nameMatches: true,
+      expiresOn: '2029-09-30',
+      photos: [
+        { src: photo('id-front-74'), label: 'Front' },
+        { src: photo('id-back-74'), label: 'Back' },
+      ],
+    },
+    portfolio: [
+      { src: photo('pf-74-1'), caption: 'Living room repaint' },
+      { src: photo('pf-74-2'), caption: 'Ceiling crack repair' },
+      { src: photo('pf-74-3'), caption: 'Kids room colours' },
+    ],
+    quality: { portfolioItems: 3, minPortfolioItems: 3, experienceYears: 6 },
+    services: [{ category: 'Painting', priceFrom: 400, priceTo: 6000, deposit: 40 }],
+    agreement: { version: 'Provider contract v3', signedAt: ago(4410) },
+  },
+]
+
+export const addedServices: AddedService[] = [
+  {
+    id: 'svc-15',
+    providerId: 'prv-12',
+    providerName: 'Mona Khaled',
+    category: 'Appliance repair',
+    priceFrom: 200,
+    priceTo: 900,
+    deposit: 20,
+    description: 'Washing machine and fridge repair, including spare parts on request.',
+    portfolioItems: 3,
+    minPortfolioItems: 3,
+    submittedAt: ago(610),
+  },
+  {
+    id: 'svc-14',
+    providerId: 'prv-3',
+    providerName: 'Karim Adel',
+    category: 'Painting',
+    priceFrom: 150,
+    priceTo: 4000,
+    deposit: 15,
+    description: 'Small paint jobs and touch-ups after electrical work.',
+    portfolioItems: 1,
+    minPortfolioItems: 3,
+    submittedAt: ago(1800),
+  },
+]
+
+// ---------- Providers ----------
+const offer = (category: string, from: number, to: number) => ({ category, priceFrom: from, priceTo: to, deposit: Math.round(from * 0.1) })
+
+export const providers: ProviderDetail[] = [
+  { id: 'prv-12', name: 'Mona Khaled', city: 'Cairo', categories: ['Electrical'], status: 'active', rating: 4.7, completedJobs: 213, warnings: 1, warningLimit: 3, phone: '+20 111 902 4471', joinedAt: '2026-03-14T10:00:00Z', responseRate: 94, openRequests: 3, reportsCount: 1, services: [offer('Electrical', 200, 1800)], history: [{ at: '2026-03-15T09:00:00Z', text: 'Application approved' }, { at: '2026-09-02T12:30:00Z', text: 'Warning: cancelled on the start date' }] },
+  { id: 'prv-3', name: 'Karim Adel', city: 'Cairo', categories: ['Electrical', 'Carpentry'], status: 'active', rating: 4.4, completedJobs: 98, warnings: 0, warningLimit: 3, phone: '+20 109 335 1208', joinedAt: '2026-04-02T10:00:00Z', responseRate: 88, openRequests: 2, reportsCount: 0, services: [offer('Electrical', 180, 1500), offer('Carpentry', 300, 3500)], history: [{ at: '2026-04-03T08:00:00Z', text: 'Application approved' }] },
+  { id: 'prv-7', name: 'Hossam Nabil', city: 'Giza', categories: ['Plumbing'], status: 'suspended', rating: 3.6, completedJobs: 57, warnings: 3, warningLimit: 3, phone: '+20 127 664 0915', joinedAt: '2026-05-20T10:00:00Z', responseRate: 61, openRequests: 0, reportsCount: 3, services: [offer('Plumbing', 200, 1200)], history: [{ at: '2026-05-21T10:00:00Z', text: 'Application approved' }, { at: '2026-10-11T14:00:00Z', text: 'Warning limit reached: suspended automatically' }] },
+  { id: 'prv-9', name: 'Salma Tarek', city: 'Alexandria', categories: ['Cleaning'], status: 'active', rating: 4.9, completedJobs: 341, warnings: 0, warningLimit: 3, phone: '+20 115 278 9930', joinedAt: '2026-02-11T10:00:00Z', responseRate: 97, openRequests: 4, reportsCount: 0, services: [offer('Cleaning', 350, 2500)], history: [{ at: '2026-02-12T10:00:00Z', text: 'Application approved' }] },
+  { id: 'prv-15', name: 'Omar Fawzy', city: 'Cairo', categories: ['AC repair'], status: 'active', rating: 4.2, completedJobs: 76, warnings: 2, warningLimit: 3, phone: '+20 101 846 2257', joinedAt: '2026-06-08T10:00:00Z', responseRate: 79, openRequests: 1, reportsCount: 2, services: [offer('AC repair', 300, 2400)], history: [{ at: '2026-06-09T10:00:00Z', text: 'Application approved' }, { at: '2026-08-19T16:20:00Z', text: 'Warning: no-show on the start date' }, { at: '2026-11-25T11:05:00Z', text: 'Warning: admin warning after a report' }] },
+  { id: 'prv-21', name: 'Nour El-Din Hamdy', city: 'Cairo', categories: ['Carpentry'], status: 'active', rating: 4.6, completedJobs: 129, warnings: 0, warningLimit: 3, phone: '+20 128 503 7716', joinedAt: '2026-01-25T10:00:00Z', responseRate: 91, openRequests: 2, reportsCount: 0, services: [offer('Carpentry', 400, 5000)], history: [{ at: '2026-01-26T10:00:00Z', text: 'Application approved' }] },
+  { id: 'prv-4', name: 'Rania Mostafa', city: 'Giza', categories: ['Painting'], status: 'removed', rating: 2.9, completedJobs: 14, warnings: 3, warningLimit: 3, phone: '+20 106 117 4482', joinedAt: '2026-04-29T10:00:00Z', responseRate: 40, openRequests: 0, reportsCount: 5, services: [offer('Painting', 300, 4000)], history: [{ at: '2026-04-30T10:00:00Z', text: 'Application approved' }, { at: '2026-07-14T10:00:00Z', text: 'Removed: work shown in portfolio was not her own' }] },
+]
+
+// ---------- Requests ----------
+const chatSample: RequestDetail['chat'] = [
+  { from: 'system', text: 'Request accepted. Deposit paid.', at: ago(900) },
+  { from: 'customer', text: 'The leak is under the kitchen sink, water reaches the cupboard.', at: ago(880) },
+  { from: 'provider', text: 'Understood. I will bring a new trap and hoses. I can come tomorrow at 10.', at: ago(870) },
+  { from: 'customer', text: 'Tomorrow at 10 is fine, thank you.', at: ago(865) },
+]
+
+function request(partial: Partial<RequestDetail> & Pick<RequestDetail, 'id' | 'ref' | 'category' | 'customerName' | 'providerName' | 'providerId' | 'status'>): RequestDetail {
+  return {
+    createdAt: ago(1000),
+    deadlineAt: null,
+    needsProof: false,
+    reviewed: false,
+    flags: [],
+    area: 'Nasr City',
+    scheduledFor: ago(-600),
+    payments: { deposit: 25, depositStatus: 'paid', finalFee: null, commission: null, cancellationCharge: null },
+    materials: [],
+    timeline: [{ at: ago(1000), text: 'Request sent', by: 'Customer' }],
+    chat: [],
+    photos: { before: [], after: [] },
+    warrantyDays: null,
+    proofOfWork: null,
+    ...partial,
+  }
+}
+
+export const requests: RequestDetail[] = [
+  request({ id: 'r-1051', ref: '#1051', category: 'AC repair', customerName: 'Dina Hassan', providerName: 'Omar Fawzy', providerId: 'prv-15', status: 'pending', createdAt: ago(170), deadlineAt: inMinutes(10), payments: { deposit: 30, depositStatus: 'waiting', finalFee: null, commission: null, cancellationCharge: null } }),
+  request({ id: 'r-1050', ref: '#1050', category: 'Plumbing', customerName: 'Tamer Gamal', providerName: 'Mona Khaled', providerId: 'prv-12', status: 'pending', createdAt: ago(40), deadlineAt: inMinutes(140), payments: { deposit: 20, depositStatus: 'waiting', finalFee: null, commission: null, cancellationCharge: null } }),
+  request({ id: 'r-1049', ref: '#1049', category: 'Electrical', customerName: 'Laila Sherif', providerName: 'Karim Adel', providerId: 'prv-3', status: 'accepted', createdAt: ago(300), flags: ['report'], timeline: [{ at: ago(300), text: 'Request sent', by: 'Customer' }, { at: ago(280), text: 'Accepted', by: 'Karim Adel' }, { at: ago(270), text: 'Deposit paid (EGP 18)', by: 'Customer' }] }),
+  request({ id: 'r-1047', ref: '#1047', category: 'Electrical', customerName: 'Mahmoud Reda', providerName: 'Mona Khaled', providerId: 'prv-12', status: 'traveling', createdAt: ago(500) }),
+  request({ id: 'r-1045', ref: '#1045', category: 'Painting', customerName: 'Heba Samy', providerName: 'Karim Adel', providerId: 'prv-3', status: 'accepted', createdAt: ago(800), deadlineAt: inMinutes(25), payments: { deposit: 40, depositStatus: 'waiting', finalFee: null, commission: null, cancellationCharge: null } }),
+  request({ id: 'r-1042', ref: '#1042', category: 'Carpentry', customerName: 'Ayman Lotfy', providerName: 'Nour El-Din Hamdy', providerId: 'prv-21', status: 'inProgress', createdAt: ago(1400), flags: ['unpaidFee'], materials: [{ name: 'Hinges (4)', price: 120, whatsappConfirmed: true }, { name: 'MDF board', price: 300, whatsappConfirmed: true }], photos: { before: [photo('rq-1042-b1'), photo('rq-1042-b2')], after: [] }, chat: chatSample }),
+  request({ id: 'r-1040', ref: '#1040', category: 'Cleaning', customerName: 'Rana Wagdy', providerName: 'Salma Tarek', providerId: 'prv-9', status: 'inProgress', createdAt: ago(1600), flags: ['materialsUnconfirmed'], materials: [{ name: 'Strong detergent', price: 180, whatsappConfirmed: false }], photos: { before: [photo('rq-1040-b1')], after: [] } }),
+  request({
+    id: 'r-1038',
+    ref: '#1038',
+    category: 'Plumbing',
+    customerName: 'Sherif Kamal',
+    providerName: 'Mona Khaled',
+    providerId: 'prv-12',
+    status: 'completed',
+    createdAt: ago(2600),
+    needsProof: true,
+    payments: { deposit: 25, depositStatus: 'paid', finalFee: 850, commission: 85, cancellationCharge: null },
+    materials: [{ name: 'Sink trap and hoses', price: 220, whatsappConfirmed: true }],
+    photos: { before: [photo('rq-1038-b1'), photo('rq-1038-b2')], after: [photo('rq-1038-a1'), photo('rq-1038-a2')] },
+    warrantyDays: 30,
+    chat: chatSample,
+    timeline: [
+      { at: ago(2600), text: 'Request sent', by: 'Customer' },
+      { at: ago(2580), text: 'Accepted', by: 'Mona Khaled' },
+      { at: ago(2570), text: 'Deposit paid (EGP 25)', by: 'Customer' },
+      { at: ago(1500), text: 'Traveling', by: 'Mona Khaled' },
+      { at: ago(1440), text: 'Work started, 2 before photos', by: 'Mona Khaled' },
+      { at: ago(1380), text: 'Material approved and confirmed on WhatsApp', by: 'Customer' },
+      { at: ago(1320), text: 'Completed, 2 after photos', by: 'Mona Khaled' },
+      { at: ago(1300), text: 'Final fee paid (EGP 850)', by: 'Customer' },
+    ],
+  }),
+  request({ id: 'r-1036', ref: '#1036', category: 'AC repair', customerName: 'Nada Ibrahim', providerName: 'Omar Fawzy', providerId: 'prv-15', status: 'completed', createdAt: ago(4000), reviewed: true, payments: { deposit: 30, depositStatus: 'paid', finalFee: 1200, commission: 120, cancellationCharge: null }, photos: { before: [photo('rq-1036-b1')], after: [photo('rq-1036-a1')] }, warrantyDays: 60, proofOfWork: { result: 'verified', note: 'Photos and receipt match the agreed work.', recordedAt: ago(3000), recordedBy: 'Haneen' } }),
+  request({ id: 'r-1035', ref: '#1035', category: 'Electrical', customerName: 'Walid Saeed', providerName: 'Karim Adel', providerId: 'prv-3', status: 'cancelled', createdAt: ago(5000), payments: { deposit: 18, depositStatus: 'refunded', finalFee: null, commission: null, cancellationCharge: null } }),
+  request({ id: 'r-1033', ref: '#1033', category: 'Cleaning', customerName: 'Yasmin Adly', providerName: 'Salma Tarek', providerId: 'prv-9', status: 'expired', createdAt: ago(6000), payments: { deposit: 35, depositStatus: 'refunded', finalFee: null, commission: null, cancellationCharge: null } }),
+  request({ id: 'r-1031', ref: '#1031', category: 'Plumbing', customerName: 'Fady Nagy', providerName: 'Hossam Nabil', providerId: 'prv-7', status: 'rejected', createdAt: ago(7000), payments: { deposit: 20, depositStatus: 'refunded', finalFee: null, commission: null, cancellationCharge: null } }),
+]
+
+// ---------- Reports and fault claims ----------
+export const reports: CustomerReport[] = [
+  { kind: 'report', id: 'rep-31', requestId: 'r-1049', requestRef: '#1049', customerName: 'Laila Sherif', providerName: 'Karim Adel', providerId: 'prv-3', createdAt: ago(12), reason: 'Provider did not come', description: 'He accepted and I paid the deposit, then he stopped answering and never came on the agreed day.', providerRecord: { warnings: 0, warningLimit: 3, earlierReports: 0, status: 'active' }, status: 'underReview', hasReview: false, resolution: null },
+  { kind: 'report', id: 'rep-29', requestId: 'r-1036', requestRef: '#1036', customerName: 'Nada Ibrahim', providerName: 'Omar Fawzy', providerId: 'prv-15', createdAt: ago(900), reason: 'Rude behaviour', description: 'He raised his voice when I asked about the price of the gas refill and left a rude review reply.', providerRecord: { warnings: 2, warningLimit: 3, earlierReports: 1, status: 'active' }, status: 'underReview', hasReview: true, resolution: null },
+  { kind: 'report', id: 'rep-22', requestId: 'r-1038', requestRef: '#1038', customerName: 'Sherif Kamal', providerName: 'Mona Khaled', providerId: 'prv-12', createdAt: ago(9000), reason: 'Asked for payment outside the app', description: 'She asked me to pay part of the fee in cash.', providerRecord: { warnings: 1, warningLimit: 3, earlierReports: 0, status: 'active' }, status: 'dismissed', hasReview: false, resolution: { at: ago(8000), note: 'Chat shows the customer offered cash; provider refused and asked to pay in the app.' } },
+]
+
+export const faultClaims: FaultClaim[] = [
+  { kind: 'faultClaim', id: 'clm-4', requestId: 'r-1035', requestRef: '#1035', customerName: 'Walid Saeed', providerName: 'Karim Adel', providerId: 'prv-3', createdAt: ago(320), description: 'Cancelled because the provider was 2 hours late and did not answer calls.', providerRecord: { warnings: 0, warningLimit: 3, earlierReports: 0, status: 'active' }, status: 'open', resolution: null },
+]
+
+// ---------- Unpaid fees ----------
+export const unpaidFees: UnpaidFeeCase[] = [
+  { id: 'fee-8', requestId: 'r-1042', requestRef: '#1042', category: 'Carpentry', customerName: 'Ayman Lotfy', providerName: 'Nour El-Din Hamdy', amount: 420, coverPercent: 50, coverAmount: 210, providerNote: 'Finished the cupboard doors, customer said he will pay later and stopped answering.', reportedAt: ago(48), status: 'open', payments: { deposit: 'paid', finalFee: 'unpaid' }, customerWarnings: 1, customerWarningLimit: 4, resolution: null },
+  { id: 'fee-6', requestId: 'r-1036', requestRef: '#1036', category: 'AC repair', customerName: 'Nada Ibrahim', providerName: 'Omar Fawzy', amount: 1200, coverPercent: 40, coverAmount: 480, providerNote: 'Customer paid only part in cash.', reportedAt: ago(5000), status: 'paid', payments: { deposit: 'paid', finalFee: 'paid' }, customerWarnings: 0, customerWarningLimit: 4, resolution: { at: ago(4900), note: 'Payment found in the app; case closed as paid.' } },
+]
+
+// ---------- Reviews ----------
+export const reviews: Review[] = [
+  { id: 'rev-12', requestRef: '#1029', customerName: 'Khaled Mounir', providerName: 'Mona Khaled', rating: 1, text: 'Worst electrician ever, she is a thief and everyone should avoid her!!! Call me on 0100 555 2231 for details.', createdAt: ago(1500), status: 'flagged', flagReason: 'Insults and a phone number', removedReason: null },
+  { id: 'rev-13', requestRef: '#1036', customerName: 'Nada Ibrahim', providerName: 'Omar Fawzy', rating: 2, text: 'The AC works now but he was rude when I asked about the price.', createdAt: ago(800), status: 'new', flagReason: null, removedReason: null },
+  { id: 'rev-14', requestRef: '#1038', customerName: 'Sherif Kamal', providerName: 'Mona Khaled', rating: 5, text: 'Came on time, explained the problem and cleaned up after the work. Recommended.', createdAt: ago(1200), status: 'new', flagReason: null, removedReason: null },
+  { id: 'rev-15', requestRef: '#1027', customerName: 'Abeer Saleh', providerName: 'Salma Tarek', rating: 4, text: 'Very clean work, a little late but she called before.', createdAt: ago(2600), status: 'kept', flagReason: null, removedReason: null },
+]
+
+// ---------- Business rules (launch values from the Platform Policies, section 14) ----------
+const rule = (code: string, group: BusinessRule['group'], fields: BusinessRule['fields'], usedIn: string[], readOnly = false): BusinessRule => ({
+  code,
+  group,
+  fields,
+  readOnly,
+  usedIn,
+  effectiveFrom: '2026-11-29T00:00:00Z',
+  setBy: 'Haneen',
+})
+
+export const rules: BusinessRule[] = [
+  rule('PRM-01', 'payments', [{ key: 'value', value: 10, unit: 'percent', min: 0, max: 100 }], ['UC-C28', 'UC-P04']),
+  rule('PRM-04', 'payments', [{ key: 'value', value: 150, unit: 'egp', min: 0, max: 5000 }], ['UC-C14', 'UC-C15']),
+  rule('PRM-05', 'payments', [{ key: 'value', value: 100, unit: 'egp', min: 0, max: 5000 }], ['UC-P24', 'UC-C16']),
+  rule('PRM-07', 'payments', [{ key: 'value', value: 10, unit: 'percent', min: 0, max: 50 }], ['UC-S07', 'UC-A16']),
+  rule('PRM-19', 'payments', [{ key: 'value', value: 0, unit: 'percent', min: 0, max: 100 }], ['UC-A24', 'UC-A11'], true),
+  rule('PRM-02', 'timing', [{ key: 'value', value: 30, unit: 'minutes', min: 5, max: 1440 }], ['UC-C07', 'UC-S02']),
+  rule('PRM-03', 'timing', [{ key: 'value', value: 3, unit: 'hours', min: 1, max: 72 }], ['UC-P13', 'UC-S01']),
+  rule('PRM-17', 'timing', [{ key: 'value', value: 7, unit: 'days', min: 1, max: 90 }], ['UC-C23']),
+  rule('PRM-18', 'timing', [{ key: 'value', value: 2, unit: 'days', min: 1, max: 14 }], ['UC-C27', 'UC-S08']),
+  rule('PRM-21', 'timing', [{ key: 'value', value: 48, unit: 'hours', min: 1, max: 168 }], ['UC-S03', 'UC-C18']),
+  rule('PRM-06', 'discipline', [{ key: 'value', value: 3, unit: 'count', min: 1, max: 20 }], ['UC-S04', 'UC-A23']),
+  rule('PRM-20', 'discipline', [{ key: 'value', value: 4, unit: 'count', min: 1, max: 20 }], ['UC-S09', 'UC-A24']),
+  rule('PRM-08', 'quality', [{ key: 'value', value: 30, unit: 'days', min: 0, max: 365 }], ['UC-P29', 'UC-S05']),
+  rule('PRM-15', 'quality', [{ key: 'before', value: 1, unit: 'photos', min: 1, max: 10 }, { key: 'after', value: 1, unit: 'photos', min: 1, max: 10 }], ['UC-P28', 'UC-P29']),
+  rule('PRM-16', 'quality', [{ key: 'portfolioItems', value: 3, unit: 'count', min: 1, max: 20 }, { key: 'minRating', value: 3.5, unit: 'rating', min: 1, max: 5, step: 0.1 }], ['UC-A04', 'UC-P03']),
+  rule('PRM-09', 'security', [{ key: 'value', value: 10, unit: 'minutes', min: 1, max: 60 }], ['UC-AU03']),
+  rule('PRM-10', 'security', [{ key: 'attempts', value: 5, unit: 'count', min: 1, max: 20 }, { key: 'cooldown', value: 60, unit: 'minutes', min: 1, max: 1440 }], ['UC-AU03']),
+  rule('PRM-11', 'security', [{ key: 'value', value: 30, unit: 'minutes', min: 5, max: 1440 }], ['UC-AU06']),
+  rule('PRM-12', 'security', [{ key: 'attempts', value: 5, unit: 'count', min: 1, max: 20 }, { key: 'lockout', value: 15, unit: 'minutes', min: 1, max: 1440 }], ['UC-AU05']),
+  rule('PRM-13', 'security', [{ key: 'minLength', value: 8, unit: 'characters', min: 6, max: 64 }], ['UC-AU01', 'UC-AU07']),
+  rule('PRM-14', 'uploads', [{ key: 'maxSize', value: 5, unit: 'mb', min: 1, max: 50 }, { key: 'maxFiles', value: 10, unit: 'count', min: 1, max: 50 }], ['UC-P01', 'UC-P03']),
+]
+
+// ---------- Agreements ----------
+export const agreements: AgreementVersion[] = [
+  { id: 'agr-6', kind: 'provider', version: 'v3', effectiveFrom: '2026-11-30T00:00:00Z', publishedAt: '2026-11-23T09:00:00Z', summary: 'Several services per provider; deposit is 10% of each service price range.', signed: 171, totalUsers: 186 },
+  { id: 'agr-5', kind: 'customer', version: 'v2', effectiveFrom: '2026-11-30T00:00:00Z', publishedAt: '2026-11-23T09:00:00Z', summary: 'Unpaid final fee rule and customer warning limit added.', signed: 1102, totalUsers: 1248 },
+  { id: 'agr-3', kind: 'provider', version: 'v2', effectiveFrom: '2026-10-01T00:00:00Z', publishedAt: '2026-09-24T09:00:00Z', summary: 'Before and after photos required; WhatsApp confirmation of materials.', signed: 152, totalUsers: 152 },
+  { id: 'agr-2', kind: 'customer', version: 'v1', effectiveFrom: '2026-09-01T00:00:00Z', publishedAt: '2026-08-25T09:00:00Z', summary: 'First version.', signed: 980, totalUsers: 980 },
+]

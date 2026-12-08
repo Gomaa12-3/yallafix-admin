@@ -41,3 +41,236 @@ export interface DashboardData {
   queueTotal: number
   generatedAt: string // ISO date
 }
+
+// ---------- Applications (UC-A02 to UC-A07) and added services (UC-A28) ----------
+
+export interface ServiceOffer {
+  category: string
+  priceFrom: number
+  priceTo: number
+  deposit: number // calculated by the server (UC-C28), only displayed here
+}
+
+export interface ProviderApplication {
+  id: string
+  providerName: string
+  phone: string
+  city: string
+  areas: string[]
+  submittedAt: string
+  status: 'pendingReview' | 'changesRequested'
+  idDocument: {
+    type: 'nationalId' | 'passport'
+    numberEnding: string // last 4 digits only
+    nameMatches: boolean
+    expiresOn: string
+    photos: { src: string; label: string }[]
+  }
+  portfolio: { src: string; caption: string }[]
+  quality: { portfolioItems: number; minPortfolioItems: number; experienceYears: number }
+  services: ServiceOffer[]
+  agreement: { version: string; signedAt: string }
+}
+
+export interface AddedService extends ServiceOffer {
+  id: string
+  providerId: string
+  providerName: string
+  description: string
+  portfolioItems: number
+  minPortfolioItems: number
+  submittedAt: string
+}
+
+export type ChangeItem = 'idDocument' | 'portfolio' | 'priceRange' | 'serviceAreas' | 'description'
+
+// ---------- Providers (UC-A08 to UC-A10) ----------
+
+export type ProviderStatus = 'active' | 'suspended' | 'removed'
+
+export interface ProviderSummary {
+  id: string
+  name: string
+  city: string
+  categories: string[]
+  status: ProviderStatus
+  rating: number
+  completedJobs: number
+  warnings: number
+  warningLimit: number // PRM-06, sent by the server
+}
+
+export interface ProviderDetail extends ProviderSummary {
+  phone: string
+  joinedAt: string
+  responseRate: number // percent
+  openRequests: number
+  reportsCount: number
+  services: ServiceOffer[]
+  history: { at: string; text: string }[]
+}
+
+// ---------- Requests (UC-A16 to UC-A18) ----------
+
+export type RequestStatus = 'pending' | 'accepted' | 'traveling' | 'inProgress' | 'completed' | 'cancelled' | 'rejected' | 'expired'
+
+export interface RequestSummary {
+  id: string
+  ref: string
+  category: string
+  customerName: string
+  providerName: string
+  status: RequestStatus
+  createdAt: string
+  deadlineAt: string | null // response window or deposit window end, if any
+  needsProof: boolean
+  reviewed: boolean
+  flags: ('unpaidFee' | 'report' | 'materialsUnconfirmed')[]
+}
+
+export interface RequestDetail extends RequestSummary {
+  providerId: string
+  area: string
+  scheduledFor: string
+  payments: { deposit: number; depositStatus: 'paid' | 'refunded' | 'waiting'; finalFee: number | null; commission: number | null; cancellationCharge: number | null }
+  materials: { name: string; price: number; whatsappConfirmed: boolean }[]
+  timeline: { at: string; text: string; by: string }[]
+  chat: { from: 'customer' | 'provider' | 'system'; text: string; at: string }[]
+  photos: { before: string[]; after: string[] }
+  warrantyDays: number | null
+  proofOfWork: { result: 'verified' | 'discrepancy'; note: string; recordedAt: string; recordedBy: string } | null
+}
+
+// ---------- Reports (UC-A19, UC-A20, UC-A23) and fault claims (UC-A26) ----------
+
+export type ReportStatus = 'underReview' | 'actionTaken' | 'dismissed'
+export type ClaimStatus = 'open' | 'atFault' | 'notAtFault'
+export type ReportAction = 'warning' | 'suspend' | 'remove' | 'removeReview'
+
+export interface CaseBase {
+  id: string
+  requestId: string
+  requestRef: string
+  customerName: string
+  providerName: string
+  providerId: string
+  createdAt: string
+  description: string
+  providerRecord: { warnings: number; warningLimit: number; earlierReports: number; status: ProviderStatus }
+  resolution: { at: string; note: string; actions?: ReportAction[] } | null
+}
+
+export interface CustomerReport extends CaseBase {
+  kind: 'report'
+  reason: string
+  status: ReportStatus
+  hasReview: boolean
+}
+
+export interface FaultClaim extends CaseBase {
+  kind: 'faultClaim'
+  status: ClaimStatus
+}
+
+// ---------- Unpaid final fees (UC-A24) ----------
+
+export interface UnpaidFeeCase {
+  id: string
+  requestId: string
+  requestRef: string
+  category: string
+  customerName: string
+  providerName: string
+  amount: number
+  coverPercent: number // PRM-19 for this category
+  coverAmount: number // calculated by the server
+  providerNote: string
+  reportedAt: string
+  status: 'open' | 'covered' | 'rejected' | 'paid'
+  payments: { deposit: 'paid' | 'refunded'; finalFee: 'unpaid' | 'paid' }
+  customerWarnings: number
+  customerWarningLimit: number // PRM-20
+  resolution: { at: string; note: string } | null
+}
+
+// ---------- Categories (UC-A11 to UC-A13) ----------
+
+export interface Category {
+  id: string
+  nameEn: string
+  nameAr: string
+  description: string
+  icon: string
+  coverPercent: number // PRM-19
+  providers: number
+  openRequests: number
+}
+
+export type CategoryInput = Pick<Category, 'nameEn' | 'nameAr' | 'description' | 'icon' | 'coverPercent'>
+
+// ---------- Reviews (UC-A14, UC-A15) ----------
+
+export interface Review {
+  id: string
+  requestRef: string
+  customerName: string
+  providerName: string
+  rating: number
+  text: string
+  createdAt: string
+  status: 'new' | 'flagged' | 'kept' | 'removed'
+  flagReason: string | null
+  removedReason: string | null
+}
+
+// ---------- Analytics (UC-A21) ----------
+
+export interface AnalyticsData {
+  totals: { requests: number; completed: number; cancelled: number; depositsEgp: number; feesEgp: number }
+  daily: { date: string; requests: number; completed: number }[]
+  cancellationsByParty: { customer: number; provider: number; system: number }
+  rejectionsByReason: { reason: 'busy' | 'outsideArea' | 'priceTooLow' | 'other'; count: number }[]
+  proofOfWork: { verified: number; discrepancy: number; notRecorded: number }
+  moneyByWeek: { weekStart: string; deposits: number; fees: number }[]
+}
+
+// ---------- Business rules (UC-A22) and agreements (UC-A25) ----------
+
+export type RuleUnit = 'percent' | 'minutes' | 'hours' | 'days' | 'egp' | 'count' | 'photos' | 'mb' | 'characters' | 'rating'
+export type RuleGroup = 'payments' | 'timing' | 'discipline' | 'quality' | 'security' | 'uploads'
+
+export interface RuleField {
+  key: string
+  value: number
+  unit: RuleUnit
+  min: number
+  max: number
+  step?: number
+}
+
+export interface BusinessRule {
+  code: string // PRM-01 ...
+  group: RuleGroup
+  fields: RuleField[]
+  readOnly: boolean
+  effectiveFrom: string
+  setBy: string
+  usedIn: string[]
+}
+
+export interface RuleChange {
+  code: string
+  key: string
+  value: number
+}
+
+export interface AgreementVersion {
+  id: string
+  kind: 'customer' | 'provider'
+  version: string
+  effectiveFrom: string
+  publishedAt: string
+  summary: string
+  signed: number
+  totalUsers: number
+}

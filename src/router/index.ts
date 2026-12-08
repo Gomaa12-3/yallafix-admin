@@ -6,11 +6,9 @@ declare module 'vue-router' {
   interface RouteMeta {
     public?: boolean // true = no login needed
     titleKey?: string // i18n key of the page name
+    section?: string // which sidebar item to highlight
   }
 }
-
-// Sections that don't have their own page yet share the "coming soon" page
-const comingSoon = () => import('@/features/common/ComingSoonPage.vue')
 
 const routes: RouteRecordRaw[] = [
   {
@@ -23,16 +21,18 @@ const routes: RouteRecordRaw[] = [
     path: '/',
     component: AdminLayout,
     children: [
-      { path: '', name: 'dashboard', component: () => import('@/features/dashboard/DashboardPage.vue'), meta: { titleKey: 'nav.dashboard' } },
-      { path: 'applications', name: 'applications', component: comingSoon, meta: { titleKey: 'nav.applications' } },
-      { path: 'providers', name: 'providers', component: comingSoon, meta: { titleKey: 'nav.providers' } },
-      { path: 'requests', name: 'requests', component: comingSoon, meta: { titleKey: 'nav.requests' } },
-      { path: 'reports', name: 'reports', component: comingSoon, meta: { titleKey: 'nav.reports' } },
-      { path: 'unpaid-fees', name: 'unpaidFees', component: comingSoon, meta: { titleKey: 'nav.unpaidFees' } },
-      { path: 'categories', name: 'categories', component: comingSoon, meta: { titleKey: 'nav.categories' } },
-      { path: 'reviews', name: 'reviews', component: comingSoon, meta: { titleKey: 'nav.reviews' } },
-      { path: 'analytics', name: 'analytics', component: comingSoon, meta: { titleKey: 'nav.analytics' } },
-      { path: 'rules', name: 'rules', component: comingSoon, meta: { titleKey: 'nav.rules' } },
+      { path: '', name: 'dashboard', component: () => import('@/features/dashboard/DashboardPage.vue'), meta: { titleKey: 'nav.dashboard', section: 'dashboard' } },
+      { path: 'applications', name: 'applications', component: () => import('@/features/applications/ApplicationsPage.vue'), meta: { titleKey: 'nav.applications', section: 'applications' } },
+      { path: 'providers', name: 'providers', component: () => import('@/features/providers/ProvidersPage.vue'), meta: { titleKey: 'nav.providers', section: 'providers' } },
+      { path: 'providers/:id', name: 'providerDetail', component: () => import('@/features/providers/ProviderDetailPage.vue'), meta: { titleKey: 'nav.providers', section: 'providers' } },
+      { path: 'requests', name: 'requests', component: () => import('@/features/requests/RequestsPage.vue'), meta: { titleKey: 'nav.requests', section: 'requests' } },
+      { path: 'requests/:id', name: 'requestDetail', component: () => import('@/features/requests/RequestDetailPage.vue'), meta: { titleKey: 'nav.requests', section: 'requests' } },
+      { path: 'reports', name: 'reports', component: () => import('@/features/reports/ReportsPage.vue'), meta: { titleKey: 'nav.reports', section: 'reports' } },
+      { path: 'unpaid-fees', name: 'unpaidFees', component: () => import('@/features/fees/UnpaidFeesPage.vue'), meta: { titleKey: 'nav.unpaidFees', section: 'unpaidFees' } },
+      { path: 'categories', name: 'categories', component: () => import('@/features/categories/CategoriesPage.vue'), meta: { titleKey: 'nav.categories', section: 'categories' } },
+      { path: 'reviews', name: 'reviews', component: () => import('@/features/reviews/ReviewsPage.vue'), meta: { titleKey: 'nav.reviews', section: 'reviews' } },
+      { path: 'analytics', name: 'analytics', component: () => import('@/features/analytics/AnalyticsPage.vue'), meta: { titleKey: 'nav.analytics', section: 'analytics' } },
+      { path: 'rules', name: 'rules', component: () => import('@/features/rules/RulesPage.vue'), meta: { titleKey: 'nav.rules', section: 'rules' } },
       { path: ':pathMatch(.*)*', name: 'notFound', component: () => import('@/features/common/NotFoundPage.vue'), meta: { titleKey: 'notFound.title' } },
     ],
   },

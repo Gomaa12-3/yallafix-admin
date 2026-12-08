@@ -24,6 +24,22 @@ export type IconName =
   | 'chevron'
   | 'alert'
   | 'check'
+  | 'search'
+  | 'plus'
+  | 'edit'
+  | 'trash'
+  | 'phone'
+  | 'map'
+  | 'message'
+  | 'calendar'
+  | 'shield'
+  | 'file'
+  | 'lock'
+  | 'external'
+  | 'id'
+  | 'photo'
+  | 'clock'
+  | 'tool'
 
 defineProps<{ name: IconName; size?: number }>()
 
@@ -50,6 +66,22 @@ const paths: Record<IconName, string[]> = {
   chevron: ['M9 6l6 6-6 6'],
   alert: ['M12 9v4', 'M12 17h.01', 'M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0'],
   check: ['M5 12l5 5L20 7'],
+  search: ['M10 17a7 7 0 1 0 0-14a7 7 0 0 0 0 14', 'M21 21l-6-6'],
+  plus: ['M12 5v14', 'M5 12h14'],
+  edit: ['M4 20h4L18.5 9.5a2.1 2.1 0 0 0-4-4L4 16v4', 'M13.5 6.5l4 4'],
+  trash: ['M4 7h16', 'M10 11v6', 'M14 11v6', 'M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12', 'M9 7V4h6v3'],
+  phone: ['M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2'],
+  map: ['M12 11a3 3 0 1 0 0-6a3 3 0 0 0 0 6', 'M12 21s-7-6-7-12a7 7 0 0 1 14 0c0 6-7 12-7 12'],
+  message: ['M4 20l1.3-3.9A8 8 0 1 1 8.4 19z'],
+  calendar: ['M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z', 'M16 3v4', 'M8 3v4', 'M4 11h16'],
+  shield: ['M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z', 'M9 12l2 2 4-4'],
+  file: ['M14 3v4a1 1 0 0 0 1 1h4', 'M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2', 'M9 13h6', 'M9 17h6'],
+  lock: ['M6 11h12v10H6z', 'M8 11V7a4 4 0 0 1 8 0v4'],
+  id: ['M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'M9 13a2 2 0 1 0 0-4a2 2 0 0 0 0 4', 'M15 8h2', 'M15 12h2', 'M7 16h10'],
+  photo: ['M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z', 'M15 8h.01', 'M4 15l4-4 5 5', 'M14 14l1-1 5 5'],
+  clock: ['M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18', 'M12 7v5l3 3'],
+  tool: ['M7 10h3V7L6.5 3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1-3 3l-6-6a6 6 0 0 1-8-8z'],
+  external: ['M12 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6', 'M11 13l9-9', 'M15 4h5v5'],
 }
 </script>
 

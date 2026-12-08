@@ -38,11 +38,34 @@ src/
 
 Copy `.env.example` to `.env`, set `VITE_USE_MOCK=false` and `VITE_API_URL` to the Laravel API.
 
-Endpoints this app expects:
+Endpoints this app expects (each one is also written above its function in `src/api/`):
 
-| Method | Path | Returns |
+| Method | Path | What it does |
 | --- | --- | --- |
 | POST | `/api/admin/login` | `{ token, user }`; non-admin accounts get 403 with `code: "not_admin"` |
 | GET | `/api/admin/me` | the logged-in admin |
 | POST | `/api/admin/logout` | 204 |
-| GET | `/api/admin/dashboard?locale=en` | `{ counts, queue, queueTotal, generatedAt }` (see `src/api/types.ts`) |
+| GET | `/api/admin/dashboard?locale=en` | counts and the "needs your action" list |
+| GET | `/api/admin/applications` | new provider applications |
+| POST | `/api/admin/applications/{id}/decision` | `{ decision: approve \| reject \| changes, reason?, items? }` |
+| GET | `/api/admin/services/pending` | services added after approval (UC-A28) |
+| POST | `/api/admin/services/{id}/decision` | same body as above |
+| GET | `/api/admin/providers` and `/api/admin/providers/{id}` | provider list and details |
+| POST | `/api/admin/providers/{id}/status` | `{ status: suspended \| active \| removed, reason }` |
+| GET | `/api/admin/requests` and `/api/admin/requests/{id}` | requests (read-only) with timeline, chat, photos |
+| POST | `/api/admin/requests/{id}/proof-of-work` | `{ result: verified \| discrepancy, note }`, 409 if already saved |
+| POST | `/api/admin/requests/{id}/reviewed` | `{ finding }` |
+| GET | `/api/admin/reports` and `/api/admin/fault-claims` | customer reports and fault claims |
+| POST | `/api/admin/reports/{id}/dismiss` | `{ reason }` |
+| POST | `/api/admin/reports/{id}/actions` | `{ actions: [warning, suspend, remove, removeReview], reason }` |
+| POST | `/api/admin/fault-claims/{id}/decision` | `{ atFault, reason }` |
+| GET | `/api/admin/unpaid-fees` | unpaid final fee cases (cover amount calculated by the server) |
+| POST | `/api/admin/unpaid-fees/{id}/decision` | `{ decision: covered \| rejected \| paid, reason }` |
+| GET / POST / PUT / DELETE | `/api/admin/categories` | 422 `name_taken`, 409 `in_use` |
+| GET | `/api/admin/reviews` | reviews to moderate |
+| POST | `/api/admin/reviews/{id}/keep` and `/remove` | remove needs `{ reason }` |
+| GET | `/api/admin/analytics?days=30&category=` | numbers for the charts |
+| GET / POST | `/api/admin/rules` | PRM-01 to PRM-21; POST `{ changes, reason, effectiveFrom }` |
+| GET / POST | `/api/admin/agreements` | agreement versions; POST `{ kind, effectiveFrom, summary }` |
+
+The data shapes are in `src/api/types.ts`. The app never calculates money or permissions itself: it shows what the server sends.

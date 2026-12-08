@@ -6,6 +6,7 @@ import { useAuthStore } from '@/stores/auth'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 import LanguageSwitch from '@/components/ui/LanguageSwitch.vue'
+import ToastStack from '@/components/ui/ToastStack.vue'
 import { navItems } from './navItems'
 
 // Layout for every admin page: sidebar on big screens, slide-in menu on phones.
@@ -79,7 +80,7 @@ async function logout() {
       <nav :aria-label="t('nav.mainNav')">
         <ul>
           <li v-for="item in navItems" :key="item.name">
-            <RouterLink :to="{ name: item.name }" class="nav-link" :class="{ active: route.name === item.name }" :aria-current="route.name === item.name ? 'page' : undefined">
+            <RouterLink :to="{ name: item.name }" class="nav-link" :class="{ active: route.meta.section === item.name }" :aria-current="route.meta.section === item.name ? 'page' : undefined">
               <AppIcon :name="item.icon" />
               <span>{{ t(item.labelKey) }}</span>
             </RouterLink>
@@ -105,6 +106,7 @@ async function logout() {
     <main id="main" class="main" tabindex="-1">
       <RouterView />
     </main>
+    <ToastStack />
   </div>
 </template>
 
