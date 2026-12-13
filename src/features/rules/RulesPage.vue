@@ -15,6 +15,7 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { localDateInput } from '@/utils/dates'
 import AgreementsPanel from './AgreementsPanel.vue'
+import RuleHistoryDialog from './RuleHistoryDialog.vue'
 
 // Business rules (UC-A22): every amount, time limit and threshold, PRM-01 to PRM-21.
 // Edits are collected first, then saved together with one reason and an effective date.
@@ -56,10 +57,12 @@ function errorOf(rule: BusinessRule, fieldKey: string) {
   return ''
 }
 
-const changes = computed<RuleChange[]>(() =>
+const changes = computed<(RuleChange & { version: number })[]>(() =>
   Object.entries(edits).map(([key, value]) => {
     const [code, fieldKey] = key.split('.') as [string, string]
-    return { code, key: fieldKey, value: Number(value) }
+    // The version the admin was looking at, so the server can refuse a stale save (UC-A22 A2)
+    const version = rules.data.value?.find((rule) => rule.code === code)?.version ?? 0
+    return { code, key: fieldKey, value: Number(value), version }
   }),
 )
 const hasErrors = computed(() => (rules.data.value ?? []).some((rule) => rule.fields.some((f) => errorOf(rule, f.key))))
@@ -74,6 +77,9 @@ onBeforeRouteLeave(() => (changes.value.length === 0 ? true : window.confirm(t('
 
 const unitLabel = (unit: string) => t(`rules.units.${unit}`)
 const fieldLabel = (rule: BusinessRule, fieldKey: string) => (fieldKey === 'value' ? t(`rules.params.${rule.code}`) : t(`rules.fields.${fieldKey}`))
+
+// ----- History -----
+const historyCode = ref<string | null>(null)
 
 // ----- Save -----
 const saveOpen = ref(false)
@@ -97,7 +103,14 @@ async function confirmSave(reason: string) {
     toast.show(t('rules.saved'))
     await rules.run()
   } catch (error) {
-    toast.show(error instanceof ApiError && error.code === 'out_of_range' ? t('rules.fixErrors') : t('common.actionFailed'), 'error')
+    if (error instanceof ApiError && error.code === 'stale') {
+      // Another admin saved first: load the latest values, keep this admin's edits so they can re-check them
+      saveOpen.value = false
+      toast.show(t('rules.stale'), 'error')
+      await rules.run()
+    } else {
+      toast.show(error instanceof ApiError && error.code === 'out_of_range' ? t('rules.fixErrors') : t('common.actionFailed'), 'error')
+    }
   } finally {
     saving.value = false
   }
@@ -131,7 +144,10 @@ async function confirmSave(reason: string) {
                 </p>
                 <p class="rule-meta">
                   {{ t('rules.inForce', { date: date(rule.effectiveFrom), name: rule.setBy }) }} ·
-                  {{ t('rules.usedIn', { list: rule.usedIn.join(', ') }) }}
+                  {{ t('rules.usedIn', { list: rule.usedIn.join(', ') }) }} ·
+                  <button type="button" class="link-btn" @click="historyCode = rule.code">
+                    {{ t('rules.showHistory') }}<span class="sr-only">: {{ t(`rules.params.${rule.code}`) }}</span>
+                  </button>
                 </p>
               </div>
 
@@ -179,6 +195,8 @@ async function confirmSave(reason: string) {
         </div>
       </Transition>
     </template>
+
+    <RuleHistoryDialog :code="historyCode" @close="historyCode = null" />
 
     <ConfirmDialog
       :open="saveOpen"
@@ -370,6 +388,15 @@ async function confirmSave(reason: string) {
 .bar-leave-to {
   opacity: 0;
   transform: translateY(12px);
+}
+.link-btn {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--brand-blue);
+  font-size: inherit;
+  font-weight: 600;
+  text-decoration: underline;
 }
 .change-list {
   list-style: none;

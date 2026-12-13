@@ -33,6 +33,9 @@ export function mockDashboard(): DashboardData {
       stuckRequests: 3,
       completedToday: 27,
       openReports: 5,
+      admins: 3,
+      pendingApplications: 3,
+      awaitingProof: 1,
     },
     queue: [
       { id: 'can-5', type: 'cancellationCharge', status: 'waiting', title: 'Cleaning cancelled during work', reference: '#1040', createdAt: minutesAgo(55) },

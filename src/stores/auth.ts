@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import * as authApi from '@/api/auth'
 import { getToken, setToken } from '@/api/http'
 import type { AdminUser } from '@/api/types'
+import { disconnect } from '@/realtime/connection'
 
 // Shared login state: who is logged in and their token.
 // The server decides what an admin may do; this only remembers the session.
@@ -40,6 +41,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function clear() {
+    disconnect()
     token.value = null
     user.value = null
     setToken(null)

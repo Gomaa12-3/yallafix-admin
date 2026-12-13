@@ -2,11 +2,13 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { fetchDashboard } from '@/api/dashboard'
 import type { DashboardData } from '@/api/types'
+import { liveState, listenPrivate, REALTIME_ENABLED } from '@/realtime/connection'
 
 const REFRESH_EVERY_MS = 60_000
 
-// Loads the dashboard and refreshes it every minute while the tab is open.
-// Later, Laravel Echo will push changes live; this polling stays as the backup.
+// Loads the dashboard (UC-A01).
+// Live: when Laravel Echo is connected, the server pushes "DashboardUpdated" and we reload at once.
+// Fallback: when live updates are off or the connection drops, we reload every minute (UC-A01 A2).
 export function useDashboard() {
   const { locale } = useI18n()
   const data = ref<DashboardData | null>(null)
@@ -14,6 +16,7 @@ export function useDashboard() {
   const refreshing = ref(false) // later reloads (keep old data on screen)
   const error = ref(false)
   let timer: number | undefined
+  let stopListening: (() => void) | null = null
   let requestId = 0
 
   async function load() {
@@ -38,21 +41,29 @@ export function useDashboard() {
     if (document.visibilityState === 'visible') load()
   }
 
-  onMounted(() => {
+  onMounted(async () => {
     load()
+    // The timer always runs, but skips its turn while the live connection works
     timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') load()
+      if (document.visibilityState === 'visible' && liveState.value !== 'connected') load()
     }, REFRESH_EVERY_MS)
     document.addEventListener('visibilitychange', onVisibility)
+    if (REALTIME_ENABLED) stopListening = await listenPrivate('admin.dashboard', '.DashboardUpdated', () => load())
   })
 
   onBeforeUnmount(() => {
     window.clearInterval(timer)
     document.removeEventListener('visibilitychange', onVisibility)
+    stopListening?.()
+  })
+
+  // Catch up on anything missed while the connection was down
+  watch(liveState, (state, previous) => {
+    if (state === 'connected' && previous === 'lost') load()
   })
 
   // Queue titles come from the server in the admin's language
   watch(locale, () => load())
 
-  return { data, loading, refreshing, error, reload: load }
+  return { data, loading, refreshing, error, reload: load, liveState }
 }

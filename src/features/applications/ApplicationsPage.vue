@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { decideAddedService, decideApplication, listAddedServices, listApplications, type Decision } from '@/api/applications'
 import type { ChangeItem } from '@/api/types'
+import { ApiError } from '@/api/http'
 import { useAsync } from '@/composables/useAsync'
 import { useFormat } from '@/composables/useFormat'
 import { useToastStore } from '@/stores/toast'
@@ -73,6 +74,14 @@ const dialog = ref<Kind | null>(null)
 const busy = ref(false)
 const changeItems = ref<ChangeItem[]>([])
 const allChangeItems: ChangeItem[] = ['idDocument', 'portfolio', 'priceRange', 'serviceAreas', 'description']
+// UC-A03 comes before the decision: approve only after the ID is verified
+const approveBlocked = computed(() => {
+  const verification = selectedApp.value?.idDocument.verification
+  if (!selectedApp.value) return ''
+  if (!verification) return t('applications.approveNeedsId')
+  if (verification.result === 'refused') return t('applications.approveIdRefused')
+  return ''
+})
 const selectedName = computed(() => selectedApp.value?.providerName ?? selectedService.value?.providerName ?? '')
 
 function openDialog(kind: Kind) {
@@ -106,8 +115,8 @@ async function confirm(reason: string) {
     toast.show(kind === 'approve' ? t('applications.doneApproved', { name }) : kind === 'reject' ? t('applications.doneRejected', { name }) : t('applications.doneChanges', { name }))
     await current.value.run()
     if (kind !== 'changes') select(null)
-  } catch {
-    toast.show(t('common.actionFailed'), 'error')
+  } catch (error) {
+    toast.show(error instanceof ApiError && error.code === 'id_not_verified' ? t('applications.idNotVerifiedError') : t('common.actionFailed'), 'error')
   } finally {
     busy.value = false
   }
@@ -167,14 +176,17 @@ async function confirm(reason: string) {
       </template>
 
       <template #detail>
-        <ApplicationDetail v-if="selectedApp" :app="selectedApp" />
+        <ApplicationDetail v-if="selectedApp" :app="selectedApp" @changed="apps.run()" />
         <ServiceDetail v-else-if="selectedService" :service="selectedService" />
         <p v-else class="empty-detail">{{ t('common.selectPrompt') }}</p>
 
         <div v-if="selectedApp || selectedService" class="action-bar">
+          <p v-if="approveBlocked" id="approve-blocked" class="blocked">{{ approveBlocked }}</p>
           <button type="button" class="btn" @click="openDialog('reject')">{{ t('applications.reject') }}</button>
           <button type="button" class="btn" @click="openDialog('changes')">{{ t('applications.askChanges') }}</button>
-          <button type="button" class="btn btn-primary" @click="openDialog('approve')">{{ t('applications.approve') }}</button>
+          <button type="button" class="btn btn-primary" :disabled="!!approveBlocked" :aria-describedby="approveBlocked ? 'approve-blocked' : undefined" @click="openDialog('approve')">
+            {{ t('applications.approve') }}
+          </button>
         </div>
       </template>
     </SplitView>
@@ -211,6 +223,15 @@ async function confirm(reason: string) {
 }
 .list-tools :deep(.search) {
   max-width: none;
+}
+.blocked {
+  margin: 0 auto 0 0;
+  align-self: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+[dir='rtl'] .blocked {
+  margin: 0 0 0 auto;
 }
 .choices {
   border: 0;

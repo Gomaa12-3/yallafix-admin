@@ -47,7 +47,8 @@ Endpoints this app expects (each one is also written above its function in `src/
 | POST | `/api/admin/logout` | 204 |
 | GET | `/api/admin/dashboard?locale=en` | counts and the "needs your action" list |
 | GET | `/api/admin/applications` | new provider applications |
-| POST | `/api/admin/applications/{id}/decision` | `{ decision: approve \| reject \| changes, reason?, items? }` |
+| POST | `/api/admin/applications/{id}/id-verification` | `{ result: verified \| refused, note }` (UC-A03) |
+| POST | `/api/admin/applications/{id}/decision` | `{ decision: approve \| reject \| changes, reason?, items? }`; approve returns 409 `id_not_verified` until the ID is verified |
 | GET | `/api/admin/services/pending` | services added after approval (UC-A28) |
 | POST | `/api/admin/services/{id}/decision` | same body as above |
 | GET | `/api/admin/providers` and `/api/admin/providers/{id}` | provider list and details |
@@ -70,7 +71,14 @@ Endpoints this app expects (each one is also written above its function in `src/
 | GET | `/api/admin/reviews` | reviews to moderate |
 | POST | `/api/admin/reviews/{id}/keep` and `/remove` | remove needs `{ reason }` |
 | GET | `/api/admin/analytics?days=30&category=` | numbers for the charts |
-| GET / POST | `/api/admin/rules` | PRM-01 to PRM-21; POST `{ changes, reason, effectiveFrom }` |
-| GET / POST | `/api/admin/agreements` | agreement versions; POST `{ kind, effectiveFrom, summary }` |
+| GET / POST | `/api/admin/rules` | PRM-01 to PRM-21, each with a `version`; POST `{ changes: [{ code, key, value, version }], reason, effectiveFrom }`; 409 `stale` if another admin saved first |
+| GET | `/api/admin/rules/{code}/history` | every saved version of one rule |
+| GET / POST | `/api/admin/agreements` | agreement versions with `text` or `fileUrl`; POST is multipart: `kind, effectiveFrom, summary, text, file (PDF)`; 422 `empty_text` / `past_date` |
+
+### Live updates (Laravel Echo + Reverb)
+
+Set `VITE_REVERB_APP_KEY` (and host/port) in `.env` to switch them on. The app then joins the private channel
+`admin.dashboard` (authorised at `/api/broadcasting/auth` with the admin's token) and reloads the dashboard
+when the event `DashboardUpdated` arrives. Without it, or while the connection is down, the dashboard refreshes every minute.
 
 The data shapes are in `src/api/types.ts`. The app never calculates money or permissions itself: it shows what the server sends.

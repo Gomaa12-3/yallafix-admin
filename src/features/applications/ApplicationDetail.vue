@@ -5,9 +5,11 @@ import { useFormat } from '@/composables/useFormat'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import PhotoTile from '@/components/ui/PhotoTile.vue'
+import IdCheck from './IdCheck.vue'
 
 // Everything needed to decide on a new provider (UC-A02, UC-A03, UC-A04)
 defineProps<{ app: ProviderApplication }>()
+const emit = defineEmits<{ changed: [] }>()
 const { t } = useI18n()
 const { money, date, timeAgo, list } = useFormat()
 </script>
@@ -45,6 +47,7 @@ const { money, date, timeAgo, list } = useFormat()
       <div class="photos">
         <PhotoTile v-for="photo in app.idDocument.photos" :key="photo.src" :src="photo.src" :alt="`${t('applications.identity')}: ${photo.label}`" :caption="photo.label" />
       </div>
+      <IdCheck :app="app" @saved="emit('changed')" />
     </section>
 
     <section class="section">

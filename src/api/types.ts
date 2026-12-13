@@ -33,6 +33,9 @@ export interface DashboardCounts {
   stuckRequests: number
   completedToday: number
   openReports: number
+  admins: number // with customers and providers: users by role (UC-A01)
+  pendingApplications: number
+  awaitingProof: number // completed requests without a proof-of-work record
 }
 
 export interface DashboardData {
@@ -65,6 +68,7 @@ export interface ProviderApplication {
     nameMatches: boolean
     expiresOn: string
     photos: { src: string; label: string }[]
+    verification: IdVerification | null // UC-A03, recorded before approval
   }
   portfolio: { src: string; caption: string }[]
   quality: { portfolioItems: number; minPortfolioItems: number; experienceYears: number }
@@ -83,6 +87,13 @@ export interface AddedService extends ServiceOffer {
 }
 
 export type ChangeItem = 'idDocument' | 'portfolio' | 'priceRange' | 'serviceAreas' | 'description'
+
+export interface IdVerification {
+  result: 'verified' | 'refused'
+  note: string
+  at: string
+  by: string
+}
 
 // ---------- Providers (UC-A08 to UC-A10) ----------
 
@@ -269,9 +280,18 @@ export interface BusinessRule {
   group: RuleGroup
   fields: RuleField[]
   readOnly: boolean
+  version: number // sent back when saving, so a second admin's save is refused (409 "stale")
   effectiveFrom: string
   setBy: string
   usedIn: string[]
+}
+
+export interface RuleVersion {
+  version: number
+  values: { key: string; value: number; unit: RuleUnit }[]
+  effectiveFrom: string
+  setBy: string
+  reason: string
 }
 
 export interface RuleChange {
@@ -287,6 +307,9 @@ export interface AgreementVersion {
   effectiveFrom: string
   publishedAt: string
   summary: string
+  text: string | null // full agreement text (or a file link below)
+  fileUrl: string | null
+  publishedBy: string
   signed: number
   totalUsers: number
 }

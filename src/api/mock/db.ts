@@ -5,6 +5,7 @@ import type {
   AddedService,
   AgreementVersion,
   BusinessRule,
+  RuleVersion,
   Category,
   CustomerDetail,
   CustomerReport,
@@ -62,6 +63,7 @@ export const applications: ProviderApplication[] = [
         { src: photo('id-front-77'), label: 'Front' },
         { src: photo('id-back-77'), label: 'Back' },
       ],
+      verification: null,
     },
     portfolio: [
       { src: photo('pf-77-1'), caption: 'Kitchen sink replacement' },
@@ -90,6 +92,7 @@ export const applications: ProviderApplication[] = [
         { src: photo('id-front-76'), label: 'Front' },
         { src: photo('id-back-76'), label: 'Back' },
       ],
+      verification: null,
     },
     portfolio: [
       { src: photo('pf-76-1'), caption: 'Split unit cleaning' },
@@ -116,6 +119,7 @@ export const applications: ProviderApplication[] = [
         { src: photo('id-front-74'), label: 'Front' },
         { src: photo('id-back-74'), label: 'Back' },
       ],
+      verification: { result: 'verified', note: 'Clear photos, valid until 2029.', at: ago(4300), by: 'Haneen' },
     },
     portfolio: [
       { src: photo('pf-74-1'), caption: 'Living room repaint' },
@@ -271,6 +275,7 @@ const rule = (code: string, group: BusinessRule['group'], fields: BusinessRule['
   fields,
   readOnly,
   usedIn,
+  version: 1,
   effectiveFrom: '2026-11-29T00:00:00Z',
   setBy: 'Haneen',
 })
@@ -299,12 +304,19 @@ export const rules: BusinessRule[] = [
   rule('PRM-14', 'uploads', [{ key: 'maxSize', value: 5, unit: 'mb', min: 1, max: 50 }, { key: 'maxFiles', value: 10, unit: 'count', min: 1, max: 50 }], ['UC-P01', 'UC-P03']),
 ]
 
+// Every saved version of every rule (old versions are kept, UC-A22 step 5)
+export const ruleHistory: Record<string, RuleVersion[]> = Object.fromEntries(
+  rules.map((r) => [r.code, [{ version: 1, values: r.fields.map((f) => ({ key: f.key, value: f.value, unit: f.unit })), effectiveFrom: r.effectiveFrom, setBy: r.setBy, reason: 'Launch values from the Platform Policies (section 14)' }]]),
+)
+// Some history to look at
+ruleHistory['PRM-02']!.unshift({ version: 0, values: [{ key: 'value', value: 60, unit: 'minutes' }], effectiveFrom: '2026-10-01T00:00:00Z', setBy: 'Haneen', reason: 'First draft value' })
+
 // ---------- Agreements ----------
 export const agreements: AgreementVersion[] = [
-  { id: 'agr-6', kind: 'provider', version: 'v3', effectiveFrom: '2026-11-30T00:00:00Z', publishedAt: '2026-11-23T09:00:00Z', summary: 'Several services per provider; deposit is 10% of each service price range.', signed: 171, totalUsers: 186 },
-  { id: 'agr-5', kind: 'customer', version: 'v2', effectiveFrom: '2026-11-30T00:00:00Z', publishedAt: '2026-11-23T09:00:00Z', summary: 'Unpaid final fee rule and customer warning limit added.', signed: 1102, totalUsers: 1248 },
-  { id: 'agr-3', kind: 'provider', version: 'v2', effectiveFrom: '2026-10-01T00:00:00Z', publishedAt: '2026-09-24T09:00:00Z', summary: 'Before and after photos required; WhatsApp confirmation of materials.', signed: 152, totalUsers: 152 },
-  { id: 'agr-2', kind: 'customer', version: 'v1', effectiveFrom: '2026-09-01T00:00:00Z', publishedAt: '2026-08-25T09:00:00Z', summary: 'First version.', signed: 980, totalUsers: 980 },
+  { id: 'agr-6', kind: 'provider', version: 'v3', effectiveFrom: '2026-11-30T00:00:00Z', publishedAt: '2026-11-23T09:00:00Z', summary: 'Several services per provider; deposit is 10% of each service price range.', text: 'SERVICE PROVIDER CONTRACT, version 3\n\n1. Each service has its own category, price range and deposit (10% of the starting price).\n2. Before and after photos are required for every job.\n3. Extra materials must be confirmed by the customer on WhatsApp.\n...', fileUrl: null, publishedBy: 'Haneen', signed: 171, totalUsers: 186 },
+  { id: 'agr-5', kind: 'customer', version: 'v2', effectiveFrom: '2026-11-30T00:00:00Z', publishedAt: '2026-11-23T09:00:00Z', summary: 'Unpaid final fee rule and customer warning limit added.', text: 'CUSTOMER AGREEMENT, version 2\n\n1. The final fee is paid in the app, never in cash.\n2. An unpaid final fee becomes an outstanding balance and a warning.\n3. At 4 warnings the account is suspended.\n...', fileUrl: null, publishedBy: 'Haneen', signed: 1102, totalUsers: 1248 },
+  { id: 'agr-3', kind: 'provider', version: 'v2', effectiveFrom: '2026-10-01T00:00:00Z', publishedAt: '2026-09-24T09:00:00Z', summary: 'Before and after photos required; WhatsApp confirmation of materials.', text: null, fileUrl: 'https://example.com/agreements/provider-v2.pdf', publishedBy: 'Haneen', signed: 152, totalUsers: 152 },
+  { id: 'agr-2', kind: 'customer', version: 'v1', effectiveFrom: '2026-09-01T00:00:00Z', publishedAt: '2026-08-25T09:00:00Z', summary: 'First version.', text: 'CUSTOMER AGREEMENT, version 1\n...', fileUrl: null, publishedBy: 'Haneen', signed: 980, totalUsers: 980 },
 ]
 
 // ---------- In-progress cancellations waiting for a charge (UC-A27) ----------

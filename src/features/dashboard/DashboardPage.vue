@@ -7,11 +7,16 @@ import StateMessage from '@/components/ui/StateMessage.vue'
 import StatCard from './components/StatCard.vue'
 import ActionQueue from './components/ActionQueue.vue'
 import { useDashboard } from './useDashboard'
+import { useFormat } from '@/composables/useFormat'
 
 // Home page (UC-A01): what needs the admin's action first, live numbers beside it.
 const { t, locale } = useI18n()
 const auth = useAuthStore()
-const { data, loading, refreshing, error, reload } = useDashboard()
+const { data, loading, refreshing, error, reload, liveState } = useDashboard()
+const { number } = useFormat()
+
+// What the small dot and line under the numbers say about freshness
+const liveLabel = computed(() => (liveState.value === 'connected' ? t('dashboard.live') : liveState.value === 'lost' ? t('dashboard.liveLost') : t('dashboard.autoRefresh')))
 
 const updatedAt = computed(() => {
   if (!data.value) return ''
@@ -29,7 +34,7 @@ const updatedAt = computed(() => {
       </div>
       <div class="head-actions">
         <p v-if="updatedAt" class="live" aria-live="polite">
-          <span class="dot" :class="{ off: error }" aria-hidden="true" />
+          <span class="dot" :class="{ off: error, lost: liveState === 'lost', live: liveState === 'connected' }" aria-hidden="true" />
           <span>{{ refreshing ? t('dashboard.refreshing') : updatedAt }}</span>
         </p>
         <button type="button" class="btn" :disabled="loading || refreshing" @click="reload">
@@ -87,11 +92,32 @@ const updatedAt = computed(() => {
             </span>
           </StatCard>
           <StatCard class="rise" style="--i: 1" :label="t('dashboard.stats.openReports')" :value="data.counts.openReports" :tone="data.counts.openReports > 0 ? 'danger' : 'default'" :to="{ name: 'reports' }" />
-          <StatCard class="rise" style="--i: 2" :label="t('dashboard.stats.completedToday')" :value="data.counts.completedToday" />
-          <StatCard class="rise" style="--i: 3" :label="t('dashboard.stats.providers')" :value="data.counts.providers" :to="{ name: 'providers' }" />
-          <StatCard class="rise" style="--i: 4" :label="t('dashboard.stats.customers')" :value="data.counts.customers" />
+          <StatCard class="rise" style="--i: 2" :label="t('dashboard.stats.pendingApplications')" :value="data.counts.pendingApplications" :tone="data.counts.pendingApplications > 0 ? 'warning' : 'default'" :to="{ name: 'applications' }" />
+          <StatCard class="rise" style="--i: 3" :label="t('dashboard.stats.awaitingProof')" :value="data.counts.awaitingProof" :to="{ name: 'requests' }" />
+          <StatCard class="rise" style="--i: 4" :label="t('dashboard.stats.completedToday')" :value="data.counts.completedToday" />
         </div>
-        <p class="live-note">{{ t('dashboard.autoRefresh') }}</p>
+        <div v-if="data" class="roles rise" style="--i: 5">
+          <h3 class="roles-title">{{ t('dashboard.usersTitle') }}</h3>
+          <ul class="roles-list">
+            <li>
+              <RouterLink :to="{ name: 'customers' }" class="role">
+                <span class="r-label">{{ t('dashboard.stats.customers') }}</span>
+                <span class="r-val num">{{ number(data.counts.customers) }}</span>
+              </RouterLink>
+            </li>
+            <li>
+              <RouterLink :to="{ name: 'providers' }" class="role">
+                <span class="r-label">{{ t('dashboard.stats.providers') }}</span>
+                <span class="r-val num">{{ number(data.counts.providers) }}</span>
+              </RouterLink>
+            </li>
+            <li class="role">
+              <span class="r-label">{{ t('dashboard.stats.admins') }}</span>
+              <span class="r-val num">{{ number(data.counts.admins) }}</span>
+            </li>
+          </ul>
+        </div>
+        <p class="live-note" :class="{ warn: liveState === 'lost' }" role="status">{{ liveLabel }}</p>
       </section>
     </div>
   </div>
@@ -147,6 +173,10 @@ h1 {
   border-radius: 50%;
   background: var(--success);
   animation: breathe 2.4s ease-out infinite;
+}
+.dot.lost,
+.dot.lost::after {
+  background: var(--warning);
 }
 .dot.off,
 .dot.off::after {
@@ -262,6 +292,49 @@ h2 {
   background: rgba(255, 255, 255, 0.12);
   color: #ffd99a;
   font-size: 13px;
+  font-weight: 600;
+}
+.roles {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.roles-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.roles-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.role {
+  display: grid;
+  gap: 2px;
+  color: var(--text);
+  text-decoration: none;
+  border-radius: var(--radius);
+}
+a.role:hover .r-val {
+  color: var(--brand-blue);
+}
+.r-label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.r-val {
+  font-size: 20px;
+  font-weight: 600;
+}
+.live-note.warn {
+  color: var(--warning);
   font-weight: 600;
 }
 .live-note {
