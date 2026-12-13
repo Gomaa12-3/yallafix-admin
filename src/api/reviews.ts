@@ -3,14 +3,20 @@ import { ApiError, http, USE_MOCK } from './http'
 import { delay } from './mock/data'
 import { clone, logActivity, reviews } from './mock/db'
 import type { Review } from './types'
+import { countBy, slicePage, type Page } from './paging'
 
-// GET /api/admin/reviews -> Review[]
-export async function listReviews(): Promise<Review[]> {
+export interface ReviewFilters {
+  status: Review['status']
+}
+
+// GET /api/admin/reviews?status=flagged&cursor= -> { items, nextCursor, counts }   newest first
+export async function listReviews(filters: ReviewFilters, cursor: string | null): Promise<Page<Review, Review['status']>> {
   if (USE_MOCK) {
     await delay()
-    return clone(reviews)
+    const matching = reviews.filter((r) => r.status === filters.status).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    return { ...slicePage(clone(matching), cursor), counts: countBy(reviews, (r) => r.status) }
   }
-  return (await http.get<Review[]>('/admin/reviews')).data
+  return (await http.get<Page<Review, Review['status']>>('/admin/reviews', { params: { status: filters.status, cursor: cursor ?? undefined } })).data
 }
 
 // POST /api/admin/reviews/{id}/keep

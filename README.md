@@ -51,7 +51,9 @@ Endpoints this app expects (each one is also written above its function in `src/
 | POST | `/api/admin/applications/{id}/decision` | `{ decision: approve \| reject \| changes, reason?, items? }`; approve returns 409 `id_not_verified` until the ID is verified |
 | GET | `/api/admin/services/pending` | services added after approval (UC-A28) |
 | POST | `/api/admin/services/{id}/decision` | same body as above |
-| GET | `/api/admin/providers` and `/api/admin/providers/{id}` | provider list and details |
+| GET | `/api/admin/providers?status=&search=&cursor=` | 20 per page: `{ items, nextCursor, counts }` (counts per status, for the tabs) |
+| GET | `/api/admin/providers/options` | `{ id, name }[]` of every provider, for filter menus |
+| GET | `/api/admin/providers/{id}` | provider details |
 | POST | `/api/admin/providers/{id}/status` | `{ status: suspended \| active \| removed, reason }` |
 | GET | `/api/admin/requests?provider=&customer=&from=&to=` and `/api/admin/requests/{id}` | requests (read-only) with timeline, chat, photos; `from`/`to` are `yyyy-mm-dd` creation days, both inclusive |
 | POST | `/api/admin/requests/{id}/proof-of-work` | `{ result: verified \| discrepancy, note }`, 409 if already saved |
@@ -65,12 +67,13 @@ Endpoints this app expects (each one is also written above its function in `src/
 | POST | `/api/admin/unpaid-fees/{id}/decision` | `{ decision: covered \| rejected \| paid, reason }` |
 | GET | `/api/admin/cancellation-charges` | requests cancelled In Progress, with both sides' statements (UC-A27) |
 | POST | `/api/admin/cancellation-charges/{id}/invoice` | `{ amount, note }`; 422 `invalid_amount`, 409 `already_invoiced` |
-| GET | `/api/admin/customers` and `/api/admin/customers/{id}` | customers with warnings, balances, recent requests |
+| GET | `/api/admin/customers?status=&search=&cursor=` | 20 per page, money owed first: `{ items, nextCursor, counts }` |
+| GET | `/api/admin/customers/{id}` | customer with warnings, balances, recent requests |
 | POST | `/api/admin/customers/{id}/reinstate` | `{ reason }` (proposal in OI-19; warnings are not reset) |
 | GET / POST / PUT / DELETE | `/api/admin/categories` | 422 `name_taken`, 409 `in_use` |
-| GET | `/api/admin/reviews` | reviews to moderate |
+| GET | `/api/admin/reviews?status=flagged&cursor=` | one tab, newest first, 20 per page: `{ items, nextCursor, counts }` |
 | POST | `/api/admin/reviews/{id}/keep` and `/remove` | remove needs `{ reason }` |
-| GET | `/api/admin/analytics?days=30&category=` | numbers for the charts |
+| GET | `/api/admin/analytics?days=30&category=` or `?from=yyyy-mm-dd&to=yyyy-mm-dd` | numbers for the charts, plus `providerResponse` (providers with 5+ requests, lowest answer rate first, max 10); custom range at most 366 days, 422 `invalid_range` |
 | GET / POST | `/api/admin/rules` | PRM-01 to PRM-21, each with a `version`; POST `{ changes: [{ code, key, value, version }], reason, effectiveFrom }`; 409 `stale` if another admin saved first |
 | GET | `/api/admin/rules/{code}/history` | every saved version of one rule |
 | GET | `/api/admin/activity?area=&admin=&search=&cursor=` | activity log, newest first, 20 per page: `{ items, nextCursor }` (BR-R29); every admin action above must add an entry |

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { keepReview, listReviews, removeReview } from '@/api/reviews'
+import { keepReview, listReviews, removeReview, type ReviewFilters } from '@/api/reviews'
 import type { Review } from '@/api/types'
-import { useAsync } from '@/composables/useAsync'
+import { usePagedList } from '@/composables/usePagedList'
+import LoadMore from '@/components/ui/LoadMore.vue'
 import { useFormat } from '@/composables/useFormat'
 import { useToastStore } from '@/stores/toast'
 import PageHeader from '@/components/ui/PageHeader.vue'
@@ -20,13 +21,13 @@ const { t } = useI18n()
 const toast = useToastStore()
 const { timeAgo } = useFormat()
 
-const reviews = useAsync(listReviews)
-onMounted(reviews.run)
+// One tab at a time from the server, newest first, 20 at a time
+const filters = reactive<ReviewFilters>({ status: 'flagged' })
+const reviews = usePagedList(listReviews, filters)
+onMounted(reviews.reload)
 
-const tab = ref<Tab>('flagged')
-const all = computed(() => reviews.data.value ?? [])
-const visible = computed(() => all.value.filter((r) => r.status === tab.value))
-const count = (status: Tab) => (reviews.data.value ? all.value.filter((r) => r.status === status).length : undefined)
+const visible = computed(() => reviews.items.value)
+const count = (status: Tab) => (reviews.loaded.value ? (reviews.counts.value[status] ?? 0) : undefined)
 const tabs = computed(() => [
   { value: 'flagged' as const, label: t('status.flagged'), count: count('flagged') },
   { value: 'new' as const, label: t('status.new'), count: count('new') },
@@ -40,7 +41,7 @@ async function keep(review: Review) {
   try {
     await keepReview(review.id)
     toast.show(t('reviews.kept'))
-    await reviews.run()
+    await reviews.reload()
   } catch {
     toast.show(t('common.actionFailed'), 'error')
   } finally {
@@ -57,7 +58,7 @@ async function confirmRemove(reason: string) {
     await removeReview(removing.value.id, reason)
     removing.value = null
     toast.show(t('reviews.removed'))
-    await reviews.run()
+    await reviews.reload()
   } catch {
     toast.show(t('common.actionFailed'), 'error')
   } finally {
@@ -69,17 +70,17 @@ async function confirmRemove(reason: string) {
 <template>
   <div class="page">
     <PageHeader :title="t('reviews.title')" :subtitle="t('reviews.subtitle')" />
-    <TabBar v-model="tab" :tabs="tabs" :label="t('reviews.tabsLabel')" />
+    <TabBar v-model="filters.status" :tabs="tabs" :label="t('reviews.tabsLabel')" />
 
-    <div v-if="reviews.error.value && !reviews.data.value" class="card">
-      <StateMessage kind="error" :title="t('common.errorTitle')" :body="t('common.errorBody')" :action-label="t('common.retry')" @action="reviews.run()" />
+    <div v-if="reviews.error.value" class="card">
+      <StateMessage kind="error" :title="t('common.errorTitle')" :body="t('common.errorBody')" :action-label="t('common.retry')" @action="reviews.reload()" />
     </div>
-    <div v-else-if="!reviews.data.value" class="card"><LoadingRows :rows="4" /></div>
+    <div v-else-if="reviews.loading.value" class="card"><LoadingRows :rows="4" /></div>
     <div v-else-if="visible.length === 0" class="card">
       <StateMessage kind="empty" :title="t('reviews.emptyTitle')" :body="t('reviews.emptyBody')" />
     </div>
     <ul v-else class="list">
-      <li v-for="(review, index) in visible" :key="review.id" class="card review rise" :style="{ '--i': index }">
+      <li v-for="(review, index) in visible" :key="review.id" class="card review rise" :style="{ '--i': index % 20 }">
         <div class="top">
           <span class="stars" role="img" :aria-label="t('reviews.stars', { n: review.rating })">
             <svg v-for="n in 5" :key="n" width="18" height="18" viewBox="0 0 24 24" :class="{ on: n <= review.rating }" aria-hidden="true">
@@ -110,6 +111,9 @@ async function confirmRemove(reason: string) {
         </div>
       </li>
     </ul>
+    <div v-if="!reviews.loading.value && !reviews.error.value && visible.length" class="card more-card">
+      <LoadMore :has-more="!!reviews.nextCursor.value" :busy="reviews.loadingMore.value" :failed="reviews.moreError.value" :shown="visible.length" @more="reviews.loadMore" />
+    </div>
 
     <ConfirmDialog
       :open="!!removing"
@@ -126,6 +130,9 @@ async function confirmRemove(reason: string) {
 </template>
 
 <style scoped>
+.more-card :deep(.load-more) {
+  border-top: 0;
+}
 .list {
   list-style: none;
   margin: 0;

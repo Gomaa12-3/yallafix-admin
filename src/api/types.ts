@@ -260,7 +260,23 @@ export interface AnalyticsData {
   rejectionsByReason: { reason: 'busy' | 'outsideArea' | 'priceTooLow' | 'other'; count: number }[]
   proofOfWork: { verified: number; discrepancy: number; notRecorded: number }
   moneyByWeek: { weekStart: string; deposits: number; fees: number }[]
+  // Providers with at least 5 requests in the period, lowest answer rate first (at most 10).
+  // "Answered" = accepted or rejected before the response window (PRM-03) ran out.
+  providerResponse: ProviderResponseRow[]
 }
+
+export interface ProviderResponseRow {
+  providerId: string
+  name: string
+  received: number
+  answered: number
+  expired: number // no answer before the window ran out
+  answerRate: number // whole percent, counted by the server
+  avgAnswerMinutes: number | null // null when nothing was answered
+}
+
+// A preset number of days ending today, or a custom range of whole days (yyyy-mm-dd, both included)
+export type AnalyticsPeriod = { days: 7 | 30 | 90 } | { from: string; to: string }
 
 // ---------- Business rules (UC-A22) and agreements (UC-A25) ----------
 

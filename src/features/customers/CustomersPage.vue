@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { listCustomers } from '@/api/customers'
+import { listCustomers, type CustomerFilters } from '@/api/customers'
 import type { CustomerStatus } from '@/api/types'
-import { useAsync } from '@/composables/useAsync'
+import { usePagedList } from '@/composables/usePagedList'
+import LoadMore from '@/components/ui/LoadMore.vue'
 import { useFormat } from '@/composables/useFormat'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import TabBar from '@/components/ui/TabBar.vue'
@@ -13,30 +14,22 @@ import StateMessage from '@/components/ui/StateMessage.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 
 // Customer list: warnings, money owed and status. Each row opens the customer page.
-type Tab = CustomerStatus | 'all'
+// The server filters, sorts (money owed first) and sends 20 at a time.
 const { t } = useI18n()
 const { money } = useFormat()
-const customers = useAsync(listCustomers)
-onMounted(customers.run)
+const filters = reactive<CustomerFilters>({ status: 'suspended', search: '' })
+const customers = usePagedList(listCustomers, filters, { searchKey: 'search' })
+onMounted(customers.reload)
 
-const tab = ref<Tab>('suspended')
-const search = ref('')
-const all = computed(() => customers.data.value ?? [])
-const count = (status: CustomerStatus) => (customers.data.value ? all.value.filter((c) => c.status === status).length : undefined)
+const count = (status: CustomerStatus) => (customers.loaded.value ? (customers.counts.value[status] ?? 0) : undefined)
 const tabs = computed(() => [
   { value: 'suspended' as const, label: t('status.suspended'), count: count('suspended') },
   { value: 'active' as const, label: t('status.active'), count: count('active') },
   { value: 'all' as const, label: t('common.all') },
 ])
 
-const query = computed(() => search.value.trim().toLowerCase())
-const visible = computed(() =>
-  all.value
-    .filter((c) => tab.value === 'all' || c.status === tab.value)
-    .filter((c) => !query.value || `${c.name} ${c.city}`.toLowerCase().includes(query.value))
-    // People who owe money or are close to the limit first
-    .sort((a, b) => b.outstandingBalance - a.outstandingBalance || b.warnings - a.warnings),
-)
+const query = computed(() => filters.search.trim())
+const visible = computed(() => customers.items.value)
 
 const initials = (name: string) =>
   name
@@ -49,18 +42,18 @@ const initials = (name: string) =>
 <template>
   <div class="page">
     <PageHeader :title="t('customers.title')" :subtitle="t('customers.subtitle')" />
-    <TabBar v-model="tab" :tabs="tabs" :label="t('customers.tabsLabel')" />
+    <TabBar v-model="filters.status" :tabs="tabs" :label="t('customers.tabsLabel')" />
     <div class="toolbar">
-      <SearchInput v-model="search" :label="t('customers.searchLabel')" />
+      <SearchInput v-model="filters.search" :label="t('customers.searchLabel')" />
     </div>
 
     <section class="card list" :aria-busy="customers.loading.value">
-      <StateMessage v-if="customers.error.value && !customers.data.value" kind="error" :title="t('common.errorTitle')" :body="t('common.errorBody')" :action-label="t('common.retry')" @action="customers.run()" />
-      <LoadingRows v-else-if="!customers.data.value" :rows="6" />
-      <StateMessage v-else-if="visible.length === 0 && query" kind="empty" :title="t('common.noMatches', { q: search })" :action-label="t('common.clearSearch')" @action="search = ''" />
+      <StateMessage v-if="customers.error.value" kind="error" :title="t('common.errorTitle')" :body="t('common.errorBody')" :action-label="t('common.retry')" @action="customers.reload()" />
+      <LoadingRows v-else-if="customers.loading.value" :rows="6" />
+      <StateMessage v-else-if="visible.length === 0 && query" kind="empty" :title="t('common.noMatches', { q: query })" :action-label="t('common.clearSearch')" @action="filters.search = ''" />
       <StateMessage v-else-if="visible.length === 0" kind="empty" :title="t('customers.emptyTitle')" :body="t('customers.emptyBody')" />
       <ul v-else class="list-items">
-        <li v-for="(c, index) in visible" :key="c.id" class="rise" :style="{ '--i': index }">
+        <li v-for="(c, index) in visible" :key="c.id" class="rise" :style="{ '--i': index % 20 }">
           <RouterLink :to="{ name: 'customerDetail', params: { id: c.id } }" class="list-item row">
             <span class="avatar" aria-hidden="true">{{ initials(c.name) }}</span>
             <span class="main">
@@ -77,6 +70,7 @@ const initials = (name: string) =>
           </RouterLink>
         </li>
       </ul>
+      <LoadMore v-if="!customers.loading.value && !customers.error.value && visible.length" :has-more="!!customers.nextCursor.value" :busy="customers.loadingMore.value" :failed="customers.moreError.value" :shown="visible.length" @more="customers.loadMore" />
     </section>
   </div>
 </template>

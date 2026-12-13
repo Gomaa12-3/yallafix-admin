@@ -271,6 +271,36 @@ export const reviews: Review[] = [
   { id: 'rev-15', requestRef: '#1027', customerName: 'Abeer Saleh', providerName: 'Salma Tarek', rating: 4, text: 'Very clean work, a little late but she called before.', createdAt: ago(2600), status: 'kept', flagReason: null, removedReason: null },
 ]
 
+// Older reviews that were already checked and kept
+;[
+  ['Tamer Gamal', 'Omar Fawzy', 5, 'Fixed the leak in twenty minutes and showed me what was wrong.'],
+  ['Dina Hassan', 'Salma Tarek', 4, 'Good work, the price matched what we agreed.'],
+  ['Hossam Adel', 'Karim Adel', 5, 'Very careful with the furniture while painting.'],
+  ['Laila Sherif', 'Mona Khaled', 3, 'The work is fine but she came an hour late.'],
+  ['Amr Nabil', 'Omar Fawzy', 5, 'Second time I book him, always on time.'],
+  ['Yasmin Fahmy', 'Salma Tarek', 4, 'Clean and quick. Would book again.'],
+  ['Walid Zaki', 'Karim Adel', 4, 'Nice finish on the walls, a bit slow.'],
+  ['Heba Samy', 'Mona Khaled', 5, 'Explained everything and the breaker works perfectly.'],
+  ['Sameh Rashad', 'Omar Fawzy', 2, 'Did the job but left a mess in the kitchen.'],
+  ['Aya Mansour', 'Salma Tarek', 5, 'Best cleaning service I have tried.'],
+  ['Fady Helmy', 'Karim Adel', 4, 'Good value for the price.'],
+  ['Rania Darwish', 'Mona Khaled', 4, 'Fixed two sockets and checked the rest for free.'],
+  ['Ehab Saeed', 'Omar Fawzy', 5, 'Very polite and professional.'],
+  ['Shaimaa Tawfik', 'Salma Tarek', 3, 'Okay, but missed the balcony.'],
+  ['Ziad Ezzat', 'Karim Adel', 5, 'The doors close properly now. Thank you.'],
+  ['Mai Shawky', 'Mona Khaled', 4, 'Came the same day I asked.'],
+  ['Hany Adel', 'Omar Fawzy', 4, 'Good work, needed a second visit for a part.'],
+  ['Noha Gamal', 'Salma Tarek', 5, 'Spotless. Recommended.'],
+  ['Bassem Hassan', 'Karim Adel', 3, 'Paint colour was slightly different from the sample.'],
+  ['Mostafa Nabil', 'Mona Khaled', 5, 'Quick, clean and fair price.'],
+  ['Reem Fahmy', 'Omar Fawzy', 4, 'Solved the problem the previous plumber could not.'],
+  ['Islam Zaki', 'Salma Tarek', 4, 'Brought her own supplies, very helpful.'],
+  ['Nour Rashad', 'Karim Adel', 5, 'Excellent finish, on time.'],
+  ['Karim Mansour', 'Mona Khaled', 4, 'Good, would book again.'],
+].forEach(([customerName, providerName, rating, text], index) => {
+  reviews.push({ id: `rev-${100 + index}`, requestRef: `#${980 - index * 3}`, customerName: customerName as string, providerName: providerName as string, rating: rating as number, text: text as string, createdAt: ago(3000 + index * 900), status: 'kept', flagReason: null, removedReason: null })
+})
+
 // ---------- Business rules (launch values from the Platform Policies, section 14) ----------
 const rule = (code: string, group: BusinessRule['group'], fields: BusinessRule['fields'], usedIn: string[], readOnly = false): BusinessRule => ({
   code,
@@ -413,6 +443,23 @@ export const customers: CustomerDetail[] = [
   customer({ id: 'cus-11', name: 'Nada Ibrahim', requestsCount: 5, phone: '+20 127 338 6604', recentRequests: [{ id: 'r-1036', ref: '#1036', category: 'AC repair', status: 'completed', createdAt: ago(4000) }] }),
   customer({ id: 'cus-14', name: 'Hala Fouad', status: 'suspended', warnings: 4, requestsCount: 7, city: 'Alexandria', phone: '+20 155 204 8817', history: [{ at: '2026-05-02T10:00:00Z', text: 'Account created' }, { at: ago(9000), text: 'Warning limit reached: suspended automatically' }] }),
 ]
+
+// More everyday customers, so the list is long enough to need "Load more"
+const FIRST = ['Youssef', 'Mariam', 'Tamer', 'Dina', 'Hossam', 'Laila', 'Karim', 'Salma', 'Amr', 'Nour', 'Mostafa', 'Yasmin', 'Islam', 'Reem', 'Walid', 'Heba', 'Sameh', 'Aya', 'Fady', 'Rania', 'Ehab', 'Shaimaa', 'Ziad', 'Mai', 'Hany', 'Noha', 'Bassem']
+const LAST = ['Adel', 'Gamal', 'Hassan', 'Ezzat', 'Shawky', 'Nabil', 'Rashad', 'Fahmy', 'Saeed', 'Tawfik', 'Zaki', 'Mansour', 'Helmy', 'Darwish']
+const CITIES = ['Cairo', 'Giza', 'Alexandria', 'Cairo', 'Cairo', 'Giza']
+FIRST.forEach((first, index) => {
+  customers.push(
+    customer({
+      id: `cus-${40 + index}`,
+      name: `${first} ${LAST[(index * 5) % LAST.length]}`,
+      city: CITIES[index % CITIES.length],
+      requestsCount: 1 + ((index * 7) % 11),
+      warnings: index % 9 === 4 ? 1 : 0,
+      phone: `+20 1${(index * 3) % 3}${(index * 7) % 10} ${String(200 + index * 29).padStart(3, '0')} ${String(1000 + index * 371).slice(-4)}`,
+    }),
+  )
+})
 
 // ---------- Activity log ----------
 

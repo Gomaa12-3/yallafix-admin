@@ -2,15 +2,29 @@
 import { ApiError, http, USE_MOCK } from './http'
 import { delay } from './mock/data'
 import { ago, clone, customers, logActivity } from './mock/db'
-import type { CustomerDetail, CustomerSummary } from './types'
+import type { CustomerDetail, CustomerStatus, CustomerSummary } from './types'
+import { countBy, slicePage, type Page } from './paging'
 
-// GET /api/admin/customers -> CustomerSummary[]
-export async function listCustomers(): Promise<CustomerSummary[]> {
+export interface CustomerFilters {
+  status: CustomerStatus | 'all'
+  search: string // name or city
+}
+
+// GET /api/admin/customers?status=&search=&cursor= -> { items, nextCursor, counts }
+// Sorted by the server: money owed first, then most warnings, then name
+export async function listCustomers(filters: CustomerFilters, cursor: string | null): Promise<Page<CustomerSummary, CustomerStatus>> {
   if (USE_MOCK) {
     await delay()
-    return clone(customers).map(({ id, name, city, status, warnings, warningLimit, outstandingBalance, requestsCount }) => ({ id, name, city, status, warnings, warningLimit, outstandingBalance, requestsCount }))
+    const q = filters.search.trim().toLowerCase()
+    const matching = customers
+      .filter((c) => filters.status === 'all' || c.status === filters.status)
+      .filter((c) => !q || `${c.name} ${c.city}`.toLowerCase().includes(q))
+      .sort((a, b) => b.outstandingBalance - a.outstandingBalance || b.warnings - a.warnings || a.name.localeCompare(b.name))
+      .map(({ id, name, city, status, warnings, warningLimit, outstandingBalance, requestsCount }) => ({ id, name, city, status, warnings, warningLimit, outstandingBalance, requestsCount }))
+    return { ...slicePage(clone(matching), cursor), counts: countBy(customers, (c) => c.status) }
   }
-  return (await http.get<CustomerSummary[]>('/admin/customers')).data
+  const params = { status: filters.status === 'all' ? undefined : filters.status, search: filters.search.trim() || undefined, cursor: cursor ?? undefined }
+  return (await http.get<Page<CustomerSummary, CustomerStatus>>('/admin/customers', { params })).data
 }
 
 // GET /api/admin/customers/{id} -> CustomerDetail

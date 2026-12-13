@@ -4,8 +4,10 @@ import { useI18n } from 'vue-i18n'
 import type { ChartConfiguration } from 'chart.js'
 import { fetchAnalytics } from '@/api/analytics'
 import { listCategories } from '@/api/categories'
+import type { AnalyticsPeriod } from '@/api/types'
 import { useAsync } from '@/composables/useAsync'
 import { useFormat } from '@/composables/useFormat'
+import { localDateInput } from '@/utils/dates'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import ChartCanvas from './ChartCanvas.vue'
@@ -16,15 +18,34 @@ import { baseOptions, SERIES_1, SERIES_2 } from './chartTheme'
 const { t, locale } = useI18n()
 const { number, money } = useFormat()
 
-const days = ref<7 | 30 | 90>(30)
+// Period: a preset (ending today) or a custom range of whole days
+const range = ref<'7' | '30' | '90' | 'custom'>('30')
+const from = ref(localDateInput(-29))
+const to = ref(localDateInput())
+const today = localDateInput()
+const MAX_DAYS = 366
+const rangeError = computed(() => {
+  if (range.value !== 'custom') return ''
+  if (!from.value || !to.value) return t('analytics.custom.required')
+  if (from.value > to.value) return t('analytics.custom.order')
+  if (to.value > today) return t('analytics.custom.future')
+  const span = Math.round((new Date(`${to.value}T00:00:00`).getTime() - new Date(`${from.value}T00:00:00`).getTime()) / 86_400_000) + 1
+  if (span > MAX_DAYS) return t('analytics.custom.tooLong', { n: MAX_DAYS })
+  return ''
+})
+const period = computed<AnalyticsPeriod>(() => (range.value === 'custom' ? { from: from.value, to: to.value } : { days: Number(range.value) as 7 | 30 | 90 }))
+
 const categoryId = ref('')
 const categories = useAsync(listCategories)
-const analytics = useAsync(() => fetchAnalytics(days.value, categoryId.value || null))
+const analytics = useAsync(() => fetchAnalytics(period.value, categoryId.value || null))
 onMounted(() => {
   categories.run()
   analytics.run()
 })
-watch([days, categoryId], () => analytics.run())
+// Only ask the server once the custom dates make sense
+watch([period, categoryId], () => {
+  if (!rangeError.value) analytics.run()
+})
 
 const d = computed(() => analytics.data.value)
 const rtl = computed(() => locale.value === 'ar')
@@ -67,12 +88,22 @@ function horizontalBars(labels: string[], values: number[]): ChartConfiguration 
   } as ChartConfiguration
 }
 
-// The newest week may not be finished yet: say so, so a short bar isn't read as a drop
+// The last week may be shorter than 7 days: say so, so a short bar isn't read as a drop
+const endsToday = computed(() => range.value !== 'custom' || to.value === today)
 function weekLabel(index: number) {
   const weeks = d.value?.moneyByWeek ?? []
   const label = short(weeks[index]!.weekStart)
-  const partial = index === weeks.length - 1 && (d.value?.daily.length ?? 0) % 7 !== 0
-  return partial ? t('analytics.soFar', { date: label }) : label
+  const leftover = (d.value?.daily.length ?? 0) % 7
+  if (index !== weeks.length - 1 || leftover === 0) return label
+  return endsToday.value ? t('analytics.soFar', { date: label }) : t('analytics.shortWeek', { date: label, n: leftover })
+}
+
+// Providers who rarely answer: a table, since names and several numbers are read side by side
+const slow = computed(() => d.value?.providerResponse ?? [])
+function answerTime(minutes: number | null) {
+  if (minutes === null) return '–'
+  if (minutes < 60) return t('analytics.response.minutes', { n: number(minutes) })
+  return t('analytics.response.hours', { n: number(Math.round((minutes / 60) * 10) / 10) })
 }
 
 function weeklyBars(values: number[], color: string, label: string): ChartConfiguration {
@@ -118,10 +149,21 @@ const summarize = (title: string, rows: { label: string; value: number }[]) => t
     <div class="toolbar">
       <div class="field inline">
         <label for="range">{{ t('analytics.range') }}</label>
-        <select id="range" v-model.number="days" class="select">
-          <option v-for="n in [7, 30, 90]" :key="n" :value="n">{{ t(`analytics.ranges.${n}`) }}</option>
+        <select id="range" v-model="range" class="select">
+          <option v-for="n in ['7', '30', '90']" :key="n" :value="n">{{ t(`analytics.ranges.${n}`) }}</option>
+          <option value="custom">{{ t('analytics.ranges.custom') }}</option>
         </select>
       </div>
+      <template v-if="range === 'custom'">
+        <div class="field inline">
+          <label for="an-from">{{ t('analytics.custom.from') }}</label>
+          <input id="an-from" v-model="from" type="date" :max="to || today" :aria-invalid="!!rangeError" :aria-describedby="rangeError ? 'an-range-error' : undefined" />
+        </div>
+        <div class="field inline">
+          <label for="an-to">{{ t('analytics.custom.to') }}</label>
+          <input id="an-to" v-model="to" type="date" :min="from" :max="today" :aria-invalid="!!rangeError" :aria-describedby="rangeError ? 'an-range-error' : undefined" />
+        </div>
+      </template>
       <div class="field inline">
         <label for="category">{{ t('analytics.category') }}</label>
         <select id="category" v-model="categoryId" class="select">
@@ -130,6 +172,8 @@ const summarize = (title: string, rows: { label: string; value: number }[]) => t
         </select>
       </div>
     </div>
+
+    <p v-if="rangeError" id="an-range-error" class="field-error" role="alert">{{ rangeError }}</p>
 
     <div v-if="analytics.error.value" class="card">
       <StateMessage kind="error" :title="t('common.errorTitle')" :body="t('common.errorBody')" :action-label="t('common.retry')" @action="analytics.run()" />
@@ -227,6 +271,43 @@ const summarize = (title: string, rows: { label: string; value: number }[]) => t
               </table>
             </details>
           </template>
+        </section>
+
+        <section class="card chart-card wide" aria-labelledby="slow-title">
+          <div>
+            <h2 id="slow-title">{{ t('analytics.response.title') }}</h2>
+            <p class="hint">{{ t('analytics.response.hint') }}</p>
+          </div>
+          <p v-if="slow.length === 0" class="hint">{{ t('analytics.response.empty') }}</p>
+          <div v-else class="table-wrap tall">
+            <table class="slow">
+              <thead>
+                <tr>
+                  <th scope="col">{{ t('analytics.response.provider') }}</th>
+                  <th scope="col" class="n">{{ t('analytics.response.received') }}</th>
+                  <th scope="col" class="n">{{ t('analytics.response.expired') }}</th>
+                  <th scope="col">{{ t('analytics.response.rate') }}</th>
+                  <th scope="col" class="n">{{ t('analytics.response.avg') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in slow" :key="row.providerId">
+                  <th scope="row">
+                    <RouterLink :to="{ name: 'providerDetail', params: { id: row.providerId } }">{{ row.name }}</RouterLink>
+                  </th>
+                  <td class="n tnum">{{ number(row.received) }}</td>
+                  <td class="n tnum">{{ number(row.expired) }}</td>
+                  <td>
+                    <span class="rate">
+                      <span class="meter" aria-hidden="true"><span :style="{ inlineSize: `${row.answerRate}%` }" /></span>
+                      <span class="tnum">{{ t('analytics.response.percent', { n: number(row.answerRate) }) }}</span>
+                    </span>
+                  </td>
+                  <td class="n tnum">{{ answerTime(row.avgAnswerMinutes) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <section v-for="item in [
@@ -344,6 +425,55 @@ details summary {
 .table-wrap {
   max-height: 260px;
   overflow-y: auto;
+}
+.table-wrap.tall {
+  max-height: none;
+  overflow-x: auto;
+}
+@media (min-width: 1000px) {
+  .wide {
+    grid-column: 1 / -1;
+  }
+}
+.hint {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.slow {
+  min-width: 560px;
+  font-size: 14px;
+}
+.slow .n {
+  text-align: end;
+}
+.slow a {
+  color: var(--text);
+  font-weight: 600;
+}
+.rate {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.meter {
+  inline-size: 72px;
+  block-size: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.meter span {
+  display: block;
+  block-size: 100%;
+  border-radius: 999px;
+  background: #2f74b5;
+}
+.field-error {
+  margin: -4px 0 0;
+}
+.inline input[type='date'] {
+  width: auto;
 }
 table {
   width: 100%;

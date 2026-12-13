@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { listRequests, type RequestFilters } from '@/api/requests'
-import { listProviders } from '@/api/providers'
+import { listProviderOptions } from '@/api/providers'
 import type { RequestStatus, RequestSummary } from '@/api/types'
 import { useAsync } from '@/composables/useAsync'
 import { useFormat } from '@/composables/useFormat'
@@ -27,7 +27,7 @@ const serverFilters = reactive<RequestFilters>({ providerId: q('provider'), cust
 const dateError = computed(() => !!serverFilters.from && !!serverFilters.to && serverFilters.from > serverFilters.to)
 
 const requests = useAsync(() => listRequests({ ...serverFilters }))
-const providers = useAsync(listProviders)
+const providers = useAsync(listProviderOptions)
 onMounted(() => {
   requests.run()
   providers.run()
