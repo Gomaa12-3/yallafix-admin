@@ -16,6 +16,7 @@ const icons: Record<QueueItemType, IconName> = {
   proofOfWork: 'camera',
   review: 'star',
   faultClaim: 'scale',
+  cancellationCharge: 'receipt',
 }
 
 // Where each kind of item is handled
@@ -25,7 +26,8 @@ const targets: Record<QueueItemType, RouteLocationRaw> = {
   unpaidFee: { name: 'unpaidFees' },
   proofOfWork: { name: 'requests' },
   review: { name: 'reviews' },
-  faultClaim: { name: 'reports' },
+  faultClaim: { name: 'reports', query: { tab: 'claims' } },
+  cancellationCharge: { name: 'cancellations' },
 }
 
 const tones: Record<QueueItemStatus, 'danger' | 'warning' | 'info' | 'neutral'> = {

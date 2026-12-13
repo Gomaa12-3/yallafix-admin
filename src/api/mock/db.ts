@@ -6,8 +6,10 @@ import type {
   AgreementVersion,
   BusinessRule,
   Category,
+  CustomerDetail,
   CustomerReport,
   FaultClaim,
+  InProgressCancellation,
   ProviderApplication,
   ProviderDetail,
   RequestDetail,
@@ -238,9 +240,10 @@ export const requests: RequestDetail[] = [
 
 // ---------- Reports and fault claims ----------
 export const reports: CustomerReport[] = [
-  { kind: 'report', id: 'rep-31', requestId: 'r-1049', requestRef: '#1049', customerName: 'Laila Sherif', providerName: 'Karim Adel', providerId: 'prv-3', createdAt: ago(12), reason: 'Provider did not come', description: 'He accepted and I paid the deposit, then he stopped answering and never came on the agreed day.', providerRecord: { warnings: 0, warningLimit: 3, earlierReports: 0, status: 'active' }, status: 'underReview', hasReview: false, resolution: null },
-  { kind: 'report', id: 'rep-29', requestId: 'r-1036', requestRef: '#1036', customerName: 'Nada Ibrahim', providerName: 'Omar Fawzy', providerId: 'prv-15', createdAt: ago(900), reason: 'Rude behaviour', description: 'He raised his voice when I asked about the price of the gas refill and left a rude review reply.', providerRecord: { warnings: 2, warningLimit: 3, earlierReports: 1, status: 'active' }, status: 'underReview', hasReview: true, resolution: null },
-  { kind: 'report', id: 'rep-22', requestId: 'r-1038', requestRef: '#1038', customerName: 'Sherif Kamal', providerName: 'Mona Khaled', providerId: 'prv-12', createdAt: ago(9000), reason: 'Asked for payment outside the app', description: 'She asked me to pay part of the fee in cash.', providerRecord: { warnings: 1, warningLimit: 3, earlierReports: 0, status: 'active' }, status: 'dismissed', hasReview: false, resolution: { at: ago(8000), note: 'Chat shows the customer offered cash; provider refused and asked to pay in the app.' } },
+  { kind: 'report', id: 'rep-31', requestId: 'r-1049', requestRef: '#1049', customerName: 'Laila Sherif', providerName: 'Karim Adel', providerId: 'prv-3', createdAt: ago(12), reason: 'Provider did not come', description: 'He accepted and I paid the deposit, then he stopped answering and never came on the agreed day.', providerRecord: { warnings: 0, warningLimit: 3, earlierReports: 0, status: 'active' }, status: 'underReview', hasReview: false, safety: false, photos: [], finding: null, resolution: null },
+  { kind: 'report', id: 'rep-29', requestId: 'r-1036', requestRef: '#1036', customerName: 'Nada Ibrahim', providerName: 'Omar Fawzy', providerId: 'prv-15', createdAt: ago(900), reason: 'Rude behaviour', description: 'He raised his voice when I asked about the price of the gas refill and left a rude review reply.', providerRecord: { warnings: 2, warningLimit: 3, earlierReports: 1, status: 'active' }, status: 'underReview', hasReview: true, safety: false, photos: [], finding: null, resolution: null },
+  { kind: 'report', id: 'rep-33', requestId: 'r-1040', requestRef: '#1040', customerName: 'Rana Wagdy', providerName: 'Salma Tarek', providerId: 'prv-9', createdAt: ago(35), reason: 'Unsafe behaviour', description: 'She mixed two strong cleaning products in a closed bathroom and my child started coughing.', providerRecord: { warnings: 0, warningLimit: 3, earlierReports: 0, status: 'active' }, status: 'underReview', hasReview: false, safety: true, photos: [photo('rep-33-1')], finding: null, resolution: null },
+  { kind: 'report', id: 'rep-22', requestId: 'r-1038', requestRef: '#1038', customerName: 'Sherif Kamal', providerName: 'Mona Khaled', providerId: 'prv-12', createdAt: ago(9000), reason: 'Asked for payment outside the app', description: 'She asked me to pay part of the fee in cash.', providerRecord: { warnings: 1, warningLimit: 3, earlierReports: 0, status: 'active' }, status: 'dismissed', hasReview: false, safety: false, photos: [], finding: { result: 'noBreach', note: 'Chat shows the customer offered cash; the provider refused.', at: ago(8050), by: 'Haneen' }, resolution: { at: ago(8000), note: 'Chat shows the customer offered cash; provider refused and asked to pay in the app.' } },
 ]
 
 export const faultClaims: FaultClaim[] = [
@@ -302,4 +305,96 @@ export const agreements: AgreementVersion[] = [
   { id: 'agr-5', kind: 'customer', version: 'v2', effectiveFrom: '2026-11-30T00:00:00Z', publishedAt: '2026-11-23T09:00:00Z', summary: 'Unpaid final fee rule and customer warning limit added.', signed: 1102, totalUsers: 1248 },
   { id: 'agr-3', kind: 'provider', version: 'v2', effectiveFrom: '2026-10-01T00:00:00Z', publishedAt: '2026-09-24T09:00:00Z', summary: 'Before and after photos required; WhatsApp confirmation of materials.', signed: 152, totalUsers: 152 },
   { id: 'agr-2', kind: 'customer', version: 'v1', effectiveFrom: '2026-09-01T00:00:00Z', publishedAt: '2026-08-25T09:00:00Z', summary: 'First version.', signed: 980, totalUsers: 980 },
+]
+
+// ---------- In-progress cancellations waiting for a charge (UC-A27) ----------
+export const cancellations: InProgressCancellation[] = [
+  {
+    id: 'can-5',
+    requestId: 'r-1040',
+    requestRef: '#1040',
+    category: 'Cleaning',
+    customerId: 'cus-4',
+    customerName: 'Rana Wagdy',
+    providerId: 'prv-9',
+    providerName: 'Salma Tarek',
+    cancelledAt: ago(55),
+    customerReason: 'I stopped the work because of the strong smell. Half the flat was done.',
+    providerStatement: 'Kitchen, bathroom and two rooms were finished (about 60%). I used my own detergent.',
+    workStartedAt: ago(240),
+    beforePhotos: [photo('can-5-b1'), photo('can-5-b2')],
+    materialsUsed: [{ name: 'Strong detergent', price: 180, whatsappConfirmed: false }],
+    priceRange: { from: 350, to: 2500 },
+    depositKept: 35,
+    customerWarnings: 1,
+    customerWarningLimit: 4,
+    status: 'awaitingAdmin',
+    charge: null,
+  },
+  {
+    id: 'can-3',
+    requestId: 'r-1029',
+    requestRef: '#1029',
+    category: 'Electrical',
+    customerId: 'cus-7',
+    customerName: 'Khaled Mounir',
+    providerId: 'prv-12',
+    providerName: 'Mona Khaled',
+    cancelledAt: ago(2900),
+    customerReason: 'I found someone cheaper.',
+    providerStatement: 'Changed 3 sockets out of 5 and the main breaker.',
+    workStartedAt: ago(3100),
+    beforePhotos: [photo('can-3-b1')],
+    materialsUsed: [{ name: 'Breaker 32A', price: 240, whatsappConfirmed: true }],
+    priceRange: { from: 200, to: 1800 },
+    depositKept: 20,
+    customerWarnings: 3,
+    customerWarningLimit: 4,
+    status: 'invoiced',
+    charge: { amount: 520, note: '3 sockets and the breaker were installed; breaker price included.', invoicedAt: ago(2700), by: 'Haneen' },
+  },
+]
+
+// ---------- Customers ----------
+const customer = (partial: Partial<CustomerDetail> & Pick<CustomerDetail, 'id' | 'name'>): CustomerDetail => ({
+  city: 'Cairo',
+  status: 'active',
+  warnings: 0,
+  warningLimit: 4,
+  outstandingBalance: 0,
+  requestsCount: 3,
+  phone: '+20 100 000 0000',
+  joinedAt: '2026-06-01T10:00:00Z',
+  openRequests: 0,
+  balances: [],
+  recentRequests: [],
+  history: [{ at: '2026-06-01T10:00:00Z', text: 'Account created' }],
+  ...partial,
+})
+
+export const customers: CustomerDetail[] = [
+  customer({
+    id: 'cus-7',
+    name: 'Khaled Mounir',
+    status: 'suspended',
+    warnings: 4,
+    outstandingBalance: 520,
+    requestsCount: 9,
+    phone: '+20 114 662 0581',
+    joinedAt: '2026-04-11T10:00:00Z',
+    balances: [{ id: 'bal-2', requestId: 'r-1029', requestRef: '#1029', kind: 'cancellationCharge', amount: 520, since: ago(2700) }],
+    recentRequests: [{ id: 'r-1029', ref: '#1029', category: 'Electrical', status: 'cancelled', createdAt: ago(3200) }],
+    history: [
+      { at: '2026-04-11T10:00:00Z', text: 'Account created' },
+      { at: '2026-08-02T10:00:00Z', text: 'Warning: cancellation charge paid' },
+      { at: '2026-10-19T10:00:00Z', text: 'Warning: cancellation charge paid' },
+      { at: '2026-11-21T10:00:00Z', text: 'Warning: unpaid final fee covered' },
+      { at: ago(2600), text: 'Warning: cancellation invoice not paid. Warning limit reached: suspended automatically' },
+    ],
+  }),
+  customer({ id: 'cus-4', name: 'Rana Wagdy', warnings: 1, requestsCount: 6, phone: '+20 122 980 4413', openRequests: 1, recentRequests: [{ id: 'r-1040', ref: '#1040', category: 'Cleaning', status: 'cancelled', createdAt: ago(1600) }] }),
+  customer({ id: 'cus-2', name: 'Ayman Lotfy', warnings: 1, outstandingBalance: 420, requestsCount: 4, phone: '+20 109 115 7302', balances: [{ id: 'bal-1', requestId: 'r-1042', requestRef: '#1042', kind: 'unpaidFee', amount: 420, since: ago(48) }], recentRequests: [{ id: 'r-1042', ref: '#1042', category: 'Carpentry', status: 'inProgress', createdAt: ago(1400) }] }),
+  customer({ id: 'cus-9', name: 'Sherif Kamal', requestsCount: 12, city: 'Giza', phone: '+20 111 407 2290', recentRequests: [{ id: 'r-1038', ref: '#1038', category: 'Plumbing', status: 'completed', createdAt: ago(2600) }] }),
+  customer({ id: 'cus-11', name: 'Nada Ibrahim', requestsCount: 5, phone: '+20 127 338 6604', recentRequests: [{ id: 'r-1036', ref: '#1036', category: 'AC repair', status: 'completed', createdAt: ago(4000) }] }),
+  customer({ id: 'cus-14', name: 'Hala Fouad', status: 'suspended', warnings: 4, requestsCount: 7, city: 'Alexandria', phone: '+20 155 204 8817', history: [{ at: '2026-05-02T10:00:00Z', text: 'Account created' }, { at: ago(9000), text: 'Warning limit reached: suspended automatically' }] }),
 ]

@@ -1,8 +1,8 @@
 // Customer reports (UC-A19, UC-A20, UC-A23) and provider fault claims (UC-A26)
 import { ApiError, http, USE_MOCK } from './http'
 import { delay } from './mock/data'
-import { ago, clone, faultClaims, providers, reports } from './mock/db'
-import type { CustomerReport, FaultClaim, ReportAction } from './types'
+import { ADMIN_NAME, ago, clone, faultClaims, providers, reports } from './mock/db'
+import type { AppliedAction, CustomerReport, FaultClaim, ReportFinding } from './types'
 
 // GET /api/admin/reports -> CustomerReport[]
 export async function listReports(): Promise<CustomerReport[]> {
@@ -22,12 +22,13 @@ export async function listFaultClaims(): Promise<FaultClaim[]> {
   return (await http.get<FaultClaim[]>('/admin/fault-claims')).data
 }
 
-// POST /api/admin/reports/{id}/dismiss  { reason }
+// POST /api/admin/reports/{id}/dismiss  { reason }   (UC-A20, needs the finding "noBreach")
 export async function dismissReport(id: string, reason: string): Promise<void> {
   if (USE_MOCK) {
     await delay(700)
     const found = reports.find((item) => item.id === id)
     if (!found) throw new ApiError(404, 'not_found', 'Not found')
+    if (found.finding?.result !== 'noBreach') throw new ApiError(409, 'no_finding', 'Record the finding first')
     found.status = 'dismissed'
     found.resolution = { at: ago(0), note: reason }
     return
@@ -35,24 +36,41 @@ export async function dismissReport(id: string, reason: string): Promise<void> {
   await http.post(`/admin/reports/${id}/dismiss`, { reason })
 }
 
-// POST /api/admin/reports/{id}/actions  { actions: [...], reason }
+// POST /api/admin/reports/{id}/finding  { result: 'breach' | 'noBreach', note }   (UC-A19 step 3)
+// Recorded before any outcome, so the decision is traceable. 409 "finding_exists" if already recorded.
+export async function recordFinding(id: string, result: ReportFinding['result'], note: string): Promise<void> {
+  if (USE_MOCK) {
+    await delay(600)
+    const found = reports.find((item) => item.id === id)
+    if (!found) throw new ApiError(404, 'not_found', 'Not found')
+    if (found.finding) throw new ApiError(409, 'finding_exists', 'Finding exists')
+    found.finding = { result, note, at: ago(0), by: ADMIN_NAME }
+    return
+  }
+  await http.post(`/admin/reports/${id}/finding`, { result, note })
+}
+
+// POST /api/admin/reports/{id}/actions  { actions: [{ action, reason }] }   (UC-A23)
+// Needs the finding "breach". Each action has its own reason, shown to the provider.
 // The server applies each action; a warning counts toward PRM-06 and may suspend automatically.
-export async function takeAction(id: string, actions: ReportAction[], reason: string): Promise<void> {
+export async function takeAction(id: string, actions: AppliedAction[]): Promise<void> {
   if (USE_MOCK) {
     await delay(800)
     const found = reports.find((item) => item.id === id)
     if (!found) throw new ApiError(404, 'not_found', 'Not found')
+    if (found.finding?.result !== 'breach') throw new ApiError(409, 'no_breach_finding', 'Breach not confirmed')
+    const chosen = actions.map((a) => a.action)
     const provider = providers.find((item) => item.id === found.providerId)
     if (provider) {
-      if (actions.includes('warning')) provider.warnings += 1
-      if (actions.includes('remove')) provider.status = 'removed'
-      else if (actions.includes('suspend') || provider.warnings >= provider.warningLimit) provider.status = 'suspended'
+      if (chosen.includes('warning')) provider.warnings += 1
+      if (chosen.includes('remove')) provider.status = 'removed'
+      else if (chosen.includes('suspend') || provider.warnings >= provider.warningLimit) provider.status = 'suspended'
     }
     found.status = 'actionTaken'
-    found.resolution = { at: ago(0), note: reason, actions }
+    found.resolution = { at: ago(0), note: found.finding.note, actions }
     return
   }
-  await http.post(`/admin/reports/${id}/actions`, { actions, reason })
+  await http.post(`/admin/reports/${id}/actions`, { actions })
 }
 
 // POST /api/admin/fault-claims/{id}/decision  { atFault: boolean, reason }

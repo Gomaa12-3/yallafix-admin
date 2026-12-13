@@ -13,7 +13,7 @@ export interface LoginResponse {
   user: AdminUser
 }
 
-export type QueueItemType = 'application' | 'report' | 'unpaidFee' | 'proofOfWork' | 'review' | 'faultClaim'
+export type QueueItemType = 'application' | 'report' | 'unpaidFee' | 'proofOfWork' | 'review' | 'faultClaim' | 'cancellationCharge'
 
 export type QueueItemStatus = 'pendingReview' | 'urgent' | 'open' | 'toRecord' | 'flagged' | 'waiting'
 
@@ -157,14 +157,30 @@ export interface CaseBase {
   createdAt: string
   description: string
   providerRecord: { warnings: number; warningLimit: number; earlierReports: number; status: ProviderStatus }
-  resolution: { at: string; note: string; actions?: ReportAction[] } | null
+  resolution: { at: string; note: string; actions?: AppliedAction[] } | null
+}
+
+export interface AppliedAction {
+  action: ReportAction
+  reason: string // shown to the provider
+}
+
+// UC-A19: the finding is recorded before the outcome is chosen
+export interface ReportFinding {
+  result: 'breach' | 'noBreach'
+  note: string
+  at: string
+  by: string
 }
 
 export interface CustomerReport extends CaseBase {
   kind: 'report'
   reason: string
+  safety: boolean // safety-related reasons are highlighted and handled first
+  photos: string[]
   status: ReportStatus
   hasReview: boolean
+  finding: ReportFinding | null
 }
 
 export interface FaultClaim extends CaseBase {
@@ -273,4 +289,55 @@ export interface AgreementVersion {
   summary: string
   signed: number
   totalUsers: number
+}
+
+// ---------- In-progress cancellation charges (UC-A27) ----------
+
+export type CancellationChargeStatus = 'awaitingAdmin' | 'invoiced' | 'paid' | 'unpaid'
+
+export interface InProgressCancellation {
+  id: string
+  requestId: string
+  requestRef: string
+  category: string
+  customerId: string
+  customerName: string
+  providerId: string
+  providerName: string
+  cancelledAt: string
+  customerReason: string // from the customer's cancellation form
+  providerStatement: string | null // what the provider says about the work done
+  workStartedAt: string
+  beforePhotos: string[]
+  materialsUsed: { name: string; price: number; whatsappConfirmed: boolean }[]
+  priceRange: { from: number; to: number } // the service's published range, for reference only
+  depositKept: number // kept, shown separately, never deducted (BR-R13)
+  customerWarnings: number
+  customerWarningLimit: number // PRM-20
+  status: CancellationChargeStatus
+  charge: { amount: number; note: string; invoicedAt: string; by: string } | null
+}
+
+// ---------- Customers (OI-19: reinstate a suspended customer) ----------
+
+export type CustomerStatus = 'active' | 'suspended'
+
+export interface CustomerSummary {
+  id: string
+  name: string
+  city: string
+  status: CustomerStatus
+  warnings: number
+  warningLimit: number // PRM-20
+  outstandingBalance: number
+  requestsCount: number
+}
+
+export interface CustomerDetail extends CustomerSummary {
+  phone: string
+  joinedAt: string
+  openRequests: number
+  balances: { id: string; requestId: string; requestRef: string; kind: 'unpaidFee' | 'cancellationCharge'; amount: number; since: string }[]
+  recentRequests: { id: string; ref: string; category: string; status: RequestStatus; createdAt: string }[]
+  history: { at: string; text: string }[]
 }

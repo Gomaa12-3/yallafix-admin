@@ -56,11 +56,16 @@ Endpoints this app expects (each one is also written above its function in `src/
 | POST | `/api/admin/requests/{id}/proof-of-work` | `{ result: verified \| discrepancy, note }`, 409 if already saved |
 | POST | `/api/admin/requests/{id}/reviewed` | `{ finding }` |
 | GET | `/api/admin/reports` and `/api/admin/fault-claims` | customer reports and fault claims |
-| POST | `/api/admin/reports/{id}/dismiss` | `{ reason }` |
-| POST | `/api/admin/reports/{id}/actions` | `{ actions: [warning, suspend, remove, removeReview], reason }` |
+| POST | `/api/admin/reports/{id}/finding` | `{ result: breach \| noBreach, note }`, recorded before the outcome (UC-A19) |
+| POST | `/api/admin/reports/{id}/dismiss` | `{ reason }`, only after the finding `noBreach` |
+| POST | `/api/admin/reports/{id}/actions` | `{ actions: [{ action: warning \| suspend \| remove \| removeReview, reason }] }`, one reason per action, only after the finding `breach` |
 | POST | `/api/admin/fault-claims/{id}/decision` | `{ atFault, reason }` |
 | GET | `/api/admin/unpaid-fees` | unpaid final fee cases (cover amount calculated by the server) |
 | POST | `/api/admin/unpaid-fees/{id}/decision` | `{ decision: covered \| rejected \| paid, reason }` |
+| GET | `/api/admin/cancellation-charges` | requests cancelled In Progress, with both sides' statements (UC-A27) |
+| POST | `/api/admin/cancellation-charges/{id}/invoice` | `{ amount, note }`; 422 `invalid_amount`, 409 `already_invoiced` |
+| GET | `/api/admin/customers` and `/api/admin/customers/{id}` | customers with warnings, balances, recent requests |
+| POST | `/api/admin/customers/{id}/reinstate` | `{ reason }` (proposal in OI-19; warnings are not reset) |
 | GET / POST / PUT / DELETE | `/api/admin/categories` | 422 `name_taken`, 409 `in_use` |
 | GET | `/api/admin/reviews` | reviews to moderate |
 | POST | `/api/admin/reviews/{id}/keep` and `/remove` | remove needs `{ reason }` |

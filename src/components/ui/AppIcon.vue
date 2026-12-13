@@ -40,6 +40,8 @@ export type IconName =
   | 'photo'
   | 'clock'
   | 'tool'
+  | 'user'
+  | 'receipt'
 
 defineProps<{ name: IconName; size?: number }>()
 
@@ -81,6 +83,8 @@ const paths: Record<IconName, string[]> = {
   photo: ['M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z', 'M15 8h.01', 'M4 15l4-4 5 5', 'M14 14l1-1 5 5'],
   clock: ['M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18', 'M12 7v5l3 3'],
   tool: ['M7 10h3V7L6.5 3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1-3 3l-6-6a6 6 0 0 1-8-8z'],
+  user: ['M12 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8', 'M5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2'],
+  receipt: ['M6 3h12v18l-3-2-3 2-3-2-3 2z', 'M9 8h6', 'M9 12h6', 'M9 16h3'],
   external: ['M12 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6', 'M11 13l9-9', 'M15 4h5v5'],
 }
 </script>

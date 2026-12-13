@@ -35,6 +35,7 @@ export function mockDashboard(): DashboardData {
       openReports: 5,
     },
     queue: [
+      { id: 'can-5', type: 'cancellationCharge', status: 'waiting', title: 'Cleaning cancelled during work', reference: '#1040', createdAt: minutesAgo(55) },
       { id: 'rep-31', type: 'report', status: 'urgent', title: 'Provider did not come', reference: '#1049', createdAt: minutesAgo(12) },
       { id: 'fee-8', type: 'unpaidFee', status: 'open', title: 'Carpentry, EGP 420', reference: '#1042', createdAt: minutesAgo(48) },
       { id: 'app-77', type: 'application', status: 'pendingReview', title: 'Ahmed Samir, plumber', reference: null, createdAt: minutesAgo(130) },
