@@ -1,7 +1,7 @@
 // Provider applications (UC-A02 to UC-A07) and services added later (UC-A28)
 import { ApiError, http, USE_MOCK } from './http'
 import { delay } from './mock/data'
-import { ADMIN_NAME, addedServices, ago, applications, clone } from './mock/db'
+import { ADMIN_NAME, addedServices, ago, applications, clone, logActivity } from './mock/db'
 import type { AddedService, ChangeItem, IdVerification, ProviderApplication } from './types'
 
 // GET /api/admin/applications -> ProviderApplication[]
@@ -38,6 +38,7 @@ export async function verifyId(id: string, result: IdVerification['result'], not
     const app = applications.find((item) => item.id === id)
     if (!app) throw new ApiError(404, 'not_found', 'Not found')
     app.idDocument.verification = { result, note, at: ago(0), by: ADMIN_NAME }
+    logActivity('applications', result === 'verified' ? 'idVerified' : 'idRefused', app.providerName, note || null, { name: 'applications', query: { id } })
     return
   }
   await http.post(`/admin/applications/${id}/id-verification`, { result, note })
@@ -51,9 +52,11 @@ export async function decideApplication(id: string, body: Decision): Promise<voi
       const app = applications.find((item) => item.id === id)
       if (app?.idDocument.verification?.result !== 'verified') throw new ApiError(409, 'id_not_verified', 'ID not verified')
     }
+    const app = applications.find((item) => item.id === id)
+    if (!app) throw new ApiError(404, 'not_found', 'Not found')
+    const action = body.decision === 'approve' ? 'applicationApproved' : body.decision === 'reject' ? 'applicationRejected' : 'applicationChanges'
+    logActivity('applications', action, app.providerName, 'reason' in body ? body.reason : null, body.decision === 'changes' ? { name: 'applications', query: { id } } : null)
     if (body.decision === 'changes') {
-      const app = applications.find((item) => item.id === id)
-      if (!app) throw new ApiError(404, 'not_found', 'Not found')
       app.status = 'changesRequested'
       return
     }
@@ -67,6 +70,11 @@ export async function decideApplication(id: string, body: Decision): Promise<voi
 export async function decideAddedService(id: string, body: Decision): Promise<void> {
   if (USE_MOCK) {
     await delay(700)
+    const service = addedServices.find((item) => item.id === id)
+    if (service) {
+      const action = body.decision === 'approve' ? 'serviceApproved' : body.decision === 'reject' ? 'serviceRejected' : 'serviceChanges'
+      logActivity('applications', action, `${service.providerName} · ${service.category}`, 'reason' in body ? body.reason : null, null)
+    }
     removeFrom(addedServices, id)
     return
   }

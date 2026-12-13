@@ -2,16 +2,30 @@
 // The admin can't change a request's status or cancel it (POL-NEU-02).
 import { ApiError, http, USE_MOCK } from './http'
 import { delay } from './mock/data'
-import { ADMIN_NAME, ago, clone, requests } from './mock/db'
+import { ADMIN_NAME, ago, clone, logActivity, requests } from './mock/db'
 import type { RequestDetail, RequestSummary } from './types'
 
-// GET /api/admin/requests -> RequestSummary[]
-export async function listRequests(): Promise<RequestSummary[]> {
+export interface RequestFilters {
+  providerId: string // '' = all
+  customer: string // part of the customer's name
+  from: string // yyyy-mm-dd, '' = no start
+  to: string // yyyy-mm-dd, '' = no end (inclusive)
+}
+
+// GET /api/admin/requests?provider=&customer=&from=&to= -> RequestSummary[]   (UC-A16 step 1)
+// Dates are the day the request was created, in the admin's time zone.
+export async function listRequests(filters: RequestFilters): Promise<RequestSummary[]> {
   if (USE_MOCK) {
     await delay()
-    return clone(requests).map(({ id, ref, category, customerName, providerName, status, createdAt, deadlineAt, needsProof, reviewed, flags }) => ({ id, ref, category, customerName, providerName, status, createdAt, deadlineAt, needsProof, reviewed, flags }))
+    const customer = filters.customer.trim().toLowerCase()
+    const fromTime = filters.from ? new Date(`${filters.from}T00:00:00`).getTime() : -Infinity
+    const toTime = filters.to ? new Date(`${filters.to}T23:59:59`).getTime() : Infinity
+    return clone(requests)
+      .filter((r) => (!filters.providerId || r.providerId === filters.providerId) && (!customer || r.customerName.toLowerCase().includes(customer)) && new Date(r.createdAt).getTime() >= fromTime && new Date(r.createdAt).getTime() <= toTime)
+      .map(({ id, ref, category, customerName, providerName, status, createdAt, deadlineAt, needsProof, reviewed, flags }) => ({ id, ref, category, customerName, providerName, status, createdAt, deadlineAt, needsProof, reviewed, flags }))
   }
-  return (await http.get<RequestSummary[]>('/admin/requests')).data
+  const params = { provider: filters.providerId || undefined, customer: filters.customer.trim() || undefined, from: filters.from || undefined, to: filters.to || undefined }
+  return (await http.get<RequestSummary[]>('/admin/requests', { params })).data
 }
 
 // GET /api/admin/requests/{id} -> RequestDetail
@@ -34,6 +48,7 @@ export async function recordProofOfWork(id: string, result: 'verified' | 'discre
     if (found.proofOfWork) throw new ApiError(409, 'already_recorded', 'Already recorded')
     found.proofOfWork = { result, note, recordedAt: ago(0), recordedBy: ADMIN_NAME }
     found.needsProof = false
+    logActivity('requests', 'proofRecorded', found.ref, note || null, { name: 'requestDetail', params: { id } })
     return
   }
   await http.post(`/admin/requests/${id}/proof-of-work`, { result, note })
@@ -46,6 +61,7 @@ export async function markReviewed(id: string, finding: string): Promise<void> {
     const found = requests.find((item) => item.id === id)
     if (!found) throw new ApiError(404, 'not_found', 'Not found')
     found.reviewed = true
+    logActivity('requests', 'requestChecked', found.ref, finding || null, { name: 'requestDetail', params: { id } })
     found.timeline.push({ at: ago(0), text: finding ? `Checked by admin: ${finding}` : 'Checked by admin', by: ADMIN_NAME })
     return
   }

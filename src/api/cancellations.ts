@@ -2,7 +2,7 @@
 // The admin enters the charge after hearing both sides; the server checks it and creates the invoice.
 import { ApiError, http, USE_MOCK } from './http'
 import { delay } from './mock/data'
-import { ADMIN_NAME, ago, cancellations, clone, customers } from './mock/db'
+import { ADMIN_NAME, ago, cancellations, clone, customers, logActivity } from './mock/db'
 import type { InProgressCancellation } from './types'
 
 // GET /api/admin/cancellation-charges -> InProgressCancellation[]
@@ -27,6 +27,7 @@ export async function setCancellationCharge(id: string, amount: number, note: st
     found.charge = { amount, note, invoicedAt: ago(0), by: ADMIN_NAME }
     // A zero charge has nothing to pay, so the case closes straight away
     found.status = amount === 0 ? 'paid' : 'invoiced'
+    logActivity('cancellations', 'chargeInvoiced', found.requestRef, `EGP ${amount}: ${note}`, { name: 'cancellations', query: { id } })
     const owner = customers.find((c) => c.id === found.customerId)
     if (owner && amount > 0) owner.history.push({ at: ago(0), text: `Cancellation invoice sent for ${found.requestRef}` })
     return

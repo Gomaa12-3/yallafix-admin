@@ -1,7 +1,7 @@
 // Business rules (UC-A22) and agreement versions (UC-A25)
 import { ApiError, http, USE_MOCK } from './http'
 import { delay } from './mock/data'
-import { ADMIN_NAME, agreements, clone, ruleHistory, rules } from './mock/db'
+import { ADMIN_NAME, agreements, clone, logActivity, ruleHistory, rules } from './mock/db'
 import type { AgreementVersion, BusinessRule, RuleChange, RuleVersion } from './types'
 
 // GET /api/admin/rules -> BusinessRule[]
@@ -49,6 +49,7 @@ export async function saveRules(changes: (RuleChange & { version: number })[], r
       found.setBy = ADMIN_NAME
       ruleHistory[code]!.push({ version: found.version, values: found.fields.map((f) => ({ key: f.key, value: f.value, unit: f.unit })), effectiveFrom, setBy: ADMIN_NAME, reason })
     }
+    logActivity('rules', 'rulesSaved', [...touched].join(', '), reason, { name: 'rules' })
     return clone(rules)
   }
   return (await http.post<BusinessRule[]>('/admin/rules', { changes, reason, effectiveFrom })).data
@@ -92,6 +93,7 @@ export async function publishAgreement(input: NewAgreement): Promise<void> {
       signed: 0,
       totalUsers: latest?.totalUsers ?? 0,
     })
+    logActivity('agreements', 'agreementPublished', `${input.kind} v${next}`, input.summary, { name: 'rules' })
     return
   }
   const form = new FormData()

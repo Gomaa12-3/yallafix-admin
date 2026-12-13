@@ -2,6 +2,9 @@
 // Changes (approve, suspend, ...) last until the page is reloaded.
 // When the Laravel API is ready, set VITE_USE_MOCK=false and this file is no longer used.
 import type {
+  ActivityAction,
+  ActivityArea,
+  ActivityEntry,
   AddedService,
   AgreementVersion,
   BusinessRule,
@@ -410,3 +413,35 @@ export const customers: CustomerDetail[] = [
   customer({ id: 'cus-11', name: 'Nada Ibrahim', requestsCount: 5, phone: '+20 127 338 6604', recentRequests: [{ id: 'r-1036', ref: '#1036', category: 'AC repair', status: 'completed', createdAt: ago(4000) }] }),
   customer({ id: 'cus-14', name: 'Hala Fouad', status: 'suspended', warnings: 4, requestsCount: 7, city: 'Alexandria', phone: '+20 155 204 8817', history: [{ at: '2026-05-02T10:00:00Z', text: 'Account created' }, { at: ago(9000), text: 'Warning limit reached: suspended automatically' }] }),
 ]
+
+// ---------- Activity log ----------
+
+export const activity: ActivityEntry[] = []
+
+// Every mock admin action calls this, like the real API would log it
+export function logActivity(area: ActivityArea, action: ActivityAction, target: string, detail: string | null, link: ActivityEntry['link'], adminName = ADMIN_NAME) {
+  activity.unshift({ id: `act-${Date.now()}-${Math.round(Math.random() * 1e6)}`, at: new Date().toISOString(), adminName, area, action, target, detail, link })
+}
+
+// Older entries so the page has history (and more than one page)
+const seed: [number, string, ActivityArea, ActivityAction, string, string | null, ActivityEntry['link']][] = [
+  [8000, 'Haneen', 'reports', 'reportDismissed', '#1038', 'Chat shows the customer offered cash; provider refused.', { name: 'reports', query: { tab: 'reports', id: 'rep-22' } }],
+  [8050, 'Haneen', 'reports', 'findingRecorded', '#1038', 'Chat shows the customer offered cash; the provider refused.', { name: 'reports', query: { tab: 'reports', id: 'rep-22' } }],
+  [4900, 'Omar Sabry', 'fees', 'feeDecided', '#1036', 'Payment found in the app; case closed as paid.', { name: 'unpaidFees', query: { id: 'fee-6' } }],
+  [4300, 'Haneen', 'applications', 'idVerified', 'Mariam Fathy', 'Clear photos, valid until 2029.', { name: 'applications', query: { id: 'app-74' } }],
+  [4200, 'Haneen', 'applications', 'applicationChanges', 'Mariam Fathy', 'Please add photos of finished ceilings.', { name: 'applications', query: { id: 'app-74' } }],
+  [3000, 'Haneen', 'requests', 'proofRecorded', '#1036', 'Photos and receipt match the agreed work.', { name: 'requestDetail', params: { id: 'r-1036' } }],
+  [2700, 'Haneen', 'cancellations', 'chargeInvoiced', '#1029', '3 sockets and the breaker were installed; breaker price included.', { name: 'cancellations', query: { id: 'can-3' } }],
+  [9000, 'Nadia Hegazy', 'customers', 'customerReinstated', 'Hala Fouad', 'Paid her balance at the office.', { name: 'customerDetail', params: { id: 'cus-14' } }],
+  [12000, 'Omar Sabry', 'categories', 'categoryCreated', 'Pest control', null, { name: 'categories' }],
+  [15000, 'Haneen', 'rules', 'rulesSaved', 'PRM-01', 'Launch values from the Platform Policies (section 14)', { name: 'rules' }],
+  [15500, 'Haneen', 'agreements', 'agreementPublished', 'Provider contract v3', 'Several services per provider.', { name: 'rules' }],
+  [16000, 'Nadia Hegazy', 'reviews', 'reviewRemoved', '#1011', 'Contained a phone number.', { name: 'reviews' }],
+  [20000, 'Omar Sabry', 'providers', 'providerRemoved', 'Rania Mostafa', 'Work shown in portfolio was not her own.', { name: 'providerDetail', params: { id: 'prv-4' } }],
+]
+for (let i = 0; i < 18; i++) {
+  seed.push([22000 + i * 900, i % 2 ? 'Omar Sabry' : 'Nadia Hegazy', 'requests', 'requestChecked', `#${990 - i}`, i % 3 ? null : 'Timeline and photos complete.', null])
+}
+for (const [minutes, adminName, area, action, target, detail, link] of seed.sort((a, b) => a[0] - b[0])) {
+  activity.push({ id: `act-seed-${minutes}`, at: ago(minutes), adminName, area, action, target, detail, link })
+}

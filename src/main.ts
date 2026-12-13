@@ -25,14 +25,17 @@ app.use(router)
 applyLocale(i18n.global.locale.value as AppLocale)
 
 // When the server says the token is no longer valid, log out and go to the login page
-window.addEventListener('yf:unauthorized', () => {
+// When admin rights were removed, log out with a clear message (no redirect back: they can't use it)
+function endSession(reason: 'expired' | 'notAdmin') {
   const auth = useAuthStore(pinia)
   if (!auth.token) return
-  auth.expire()
+  auth.expire(reason)
   const current = router.currentRoute.value
   if (current.name !== 'login') {
-    router.replace({ name: 'login', query: { redirect: current.fullPath } })
+    router.replace({ name: 'login', query: reason === 'expired' ? { redirect: current.fullPath } : {} })
   }
-})
+}
+window.addEventListener('yf:unauthorized', () => endSession('expired'))
+window.addEventListener('yf:not-admin', () => endSession('notAdmin'))
 
 app.mount('#app')

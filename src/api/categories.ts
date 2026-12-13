@@ -1,7 +1,7 @@
 // Service categories (UC-A11 create, UC-A12 edit, UC-A13 delete)
 import { ApiError, http, USE_MOCK } from './http'
 import { delay } from './mock/data'
-import { categories, clone } from './mock/db'
+import { categories, clone, logActivity } from './mock/db'
 import type { Category, CategoryInput } from './types'
 
 // GET /api/admin/categories -> Category[]
@@ -25,6 +25,7 @@ export async function createCategory(input: CategoryInput): Promise<Category> {
     if (nameTaken(input)) throw new ApiError(422, 'name_taken', 'Name taken', { nameEn: 'name_taken' })
     const created: Category = { ...input, id: `cat-${Date.now()}`, providers: 0, openRequests: 0 }
     categories.push(created)
+    logActivity('categories', 'categoryCreated', created.nameEn, null, { name: 'categories' })
     return clone(created)
   }
   return (await http.post<Category>('/admin/categories', input)).data
@@ -38,6 +39,7 @@ export async function updateCategory(id: string, input: CategoryInput): Promise<
     if (!found) throw new ApiError(404, 'not_found', 'Not found')
     if (nameTaken(input, id)) throw new ApiError(422, 'name_taken', 'Name taken', { nameEn: 'name_taken' })
     Object.assign(found, input)
+    logActivity('categories', 'categoryUpdated', found.nameEn, null, { name: 'categories' })
     return clone(found)
   }
   return (await http.put<Category>(`/admin/categories/${id}`, input)).data
@@ -52,6 +54,7 @@ export async function deleteCategory(id: string): Promise<void> {
     const found = categories[index]!
     if (found.providers > 0 || found.openRequests > 0) throw new ApiError(409, 'in_use', 'In use')
     categories.splice(index, 1)
+    logActivity('categories', 'categoryDeleted', found.nameEn, null, null)
     return
   }
   await http.delete(`/admin/categories/${id}`)

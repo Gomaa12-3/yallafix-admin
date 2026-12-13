@@ -1,7 +1,7 @@
 // Customer reports (UC-A19, UC-A20, UC-A23) and provider fault claims (UC-A26)
 import { ApiError, http, USE_MOCK } from './http'
 import { delay } from './mock/data'
-import { ADMIN_NAME, ago, clone, faultClaims, providers, reports } from './mock/db'
+import { ADMIN_NAME, ago, clone, faultClaims, logActivity, providers, reports } from './mock/db'
 import type { AppliedAction, CustomerReport, FaultClaim, ReportFinding } from './types'
 
 // GET /api/admin/reports -> CustomerReport[]
@@ -31,6 +31,7 @@ export async function dismissReport(id: string, reason: string): Promise<void> {
     if (found.finding?.result !== 'noBreach') throw new ApiError(409, 'no_finding', 'Record the finding first')
     found.status = 'dismissed'
     found.resolution = { at: ago(0), note: reason }
+    logActivity('reports', 'reportDismissed', found.requestRef, reason, { name: 'reports', query: { tab: 'reports', id } })
     return
   }
   await http.post(`/admin/reports/${id}/dismiss`, { reason })
@@ -45,6 +46,7 @@ export async function recordFinding(id: string, result: ReportFinding['result'],
     if (!found) throw new ApiError(404, 'not_found', 'Not found')
     if (found.finding) throw new ApiError(409, 'finding_exists', 'Finding exists')
     found.finding = { result, note, at: ago(0), by: ADMIN_NAME }
+    logActivity('reports', 'findingRecorded', found.requestRef, note, { name: 'reports', query: { tab: 'reports', id } })
     return
   }
   await http.post(`/admin/reports/${id}/finding`, { result, note })
@@ -68,6 +70,7 @@ export async function takeAction(id: string, actions: AppliedAction[]): Promise<
     }
     found.status = 'actionTaken'
     found.resolution = { at: ago(0), note: found.finding.note, actions }
+    logActivity('reports', 'reportActionTaken', `${found.providerName} · ${found.requestRef}`, actions.map((a) => `${a.action}: ${a.reason}`).join(' | '), { name: 'reports', query: { tab: 'reports', id } })
     return
   }
   await http.post(`/admin/reports/${id}/actions`, { actions })
@@ -81,6 +84,7 @@ export async function decideFaultClaim(id: string, atFault: boolean, reason: str
     if (!found) throw new ApiError(404, 'not_found', 'Not found')
     found.status = atFault ? 'atFault' : 'notAtFault'
     found.resolution = { at: ago(0), note: reason }
+    logActivity('reports', 'claimDecided', found.requestRef, reason, { name: 'reports', query: { tab: 'claims', id } })
     return
   }
   await http.post(`/admin/fault-claims/${id}/decision`, { atFault, reason })

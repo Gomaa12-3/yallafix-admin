@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppDialog from './AppDialog.vue'
 
@@ -12,6 +12,7 @@ const props = withDefaults(
     title: string
     message?: string
     confirmLabel: string
+    cancelLabel?: string
     tone?: 'primary' | 'danger'
     requireReason?: boolean
     reasonLabel?: string
@@ -25,6 +26,11 @@ const props = withDefaults(
 const emit = defineEmits<{ close: []; confirm: [reason: string] }>()
 const { t } = useI18n()
 
+// Unique ids, so two of these windows on one page never share labels
+const uid = useId()
+const reasonId = `${uid}-reason`
+const reasonErrorId = `${uid}-reason-error`
+const typeId = `${uid}-type`
 const reason = ref('')
 const typed = ref('')
 const showErrors = ref(false)
@@ -56,20 +62,20 @@ function submit() {
     <slot />
 
     <div v-if="requireReason" class="field">
-      <label for="confirm-reason">{{ reasonLabel ?? t('common.reason') }}</label>
+      <label :for="reasonId">{{ reasonLabel ?? t('common.reason') }}</label>
       <p v-if="reasonHint" class="hint">{{ reasonHint }}</p>
-      <textarea id="confirm-reason" v-model="reason" rows="3" :aria-invalid="showErrors && reasonMissing" :aria-describedby="showErrors && reasonMissing ? 'reason-error' : undefined" />
-      <p v-if="showErrors && reasonMissing" id="reason-error" class="field-error">{{ t('common.reasonRequired') }}</p>
+      <textarea :id="reasonId" v-model="reason" class="reason-input" rows="3" :aria-invalid="showErrors && reasonMissing" :aria-describedby="showErrors && reasonMissing ? reasonErrorId : undefined" />
+      <p v-if="showErrors && reasonMissing" :id="reasonErrorId" class="field-error">{{ t('common.reasonRequired') }}</p>
     </div>
 
     <div v-if="typeToConfirm" class="field">
-      <label for="confirm-type">{{ t('common.typeToConfirm', { text: typeToConfirm }) }}</label>
-      <input id="confirm-type" v-model="typed" autocomplete="off" :aria-invalid="showErrors && typedWrong" />
+      <label :for="typeId">{{ t('common.typeToConfirm', { text: typeToConfirm }) }}</label>
+      <input :id="typeId" class="type-input" v-model="typed" autocomplete="off" :aria-invalid="showErrors && typedWrong" />
       <p v-if="showErrors && typedWrong" class="field-error">{{ t('common.typeToConfirmError') }}</p>
     </div>
 
     <template #footer>
-      <button type="button" class="btn" @click="emit('close')">{{ t('common.cancel') }}</button>
+      <button type="button" class="btn" @click="emit('close')">{{ cancelLabel ?? t('common.cancel') }}</button>
       <button type="button" class="btn" :class="tone === 'danger' ? 'btn-danger' : 'btn-primary'" :disabled="busy" :aria-busy="busy" @click="submit">
         {{ busy ? t('common.working') : confirmLabel }}
       </button>

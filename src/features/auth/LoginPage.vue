@@ -25,8 +25,13 @@ const showPassword = ref(false)
 const emailInput = ref<HTMLInputElement | null>(null)
 const passwordInput = ref<HTMLInputElement | null>(null)
 
-// Shown when the admin was sent here because the token expired
-const expiredNotice = computed(() => auth.sessionExpired)
+// Explains why the admin was sent back here (token expired, away too long, rights removed)
+const expiredNotice = computed(() => {
+  if (auth.endReason === 'idle') return t('session.loggedOutIdle')
+  if (auth.endReason === 'notAdmin') return t('session.noLongerAdmin')
+  if (auth.endReason === 'expired') return t('login.sessionExpired')
+  return ''
+})
 
 function validate(): boolean {
   errors.email = ''
@@ -99,7 +104,7 @@ async function submit() {
           <h1>{{ t('login.title') }}</h1>
           <p class="sub">{{ t('login.subtitle') }}</p>
 
-          <p v-if="expiredNotice" class="notice" role="status">{{ t('login.sessionExpired') }}</p>
+          <p v-if="expiredNotice" class="notice" role="status">{{ expiredNotice }}</p>
           <p v-if="formError" class="alert" role="alert">
             <AppIcon name="alert" :size="18" />
             {{ formError }}

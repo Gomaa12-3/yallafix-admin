@@ -43,7 +43,7 @@ Endpoints this app expects (each one is also written above its function in `src/
 | Method | Path | What it does |
 | --- | --- | --- |
 | POST | `/api/admin/login` | `{ token, user }`; non-admin accounts get 403 with `code: "not_admin"` |
-| GET | `/api/admin/me` | the logged-in admin |
+| GET | `/api/admin/me` | the logged-in admin, including `idleTimeoutMinutes` (current PRM-11 value); login returns it too |
 | POST | `/api/admin/logout` | 204 |
 | GET | `/api/admin/dashboard?locale=en` | counts and the "needs your action" list |
 | GET | `/api/admin/applications` | new provider applications |
@@ -53,7 +53,7 @@ Endpoints this app expects (each one is also written above its function in `src/
 | POST | `/api/admin/services/{id}/decision` | same body as above |
 | GET | `/api/admin/providers` and `/api/admin/providers/{id}` | provider list and details |
 | POST | `/api/admin/providers/{id}/status` | `{ status: suspended \| active \| removed, reason }` |
-| GET | `/api/admin/requests` and `/api/admin/requests/{id}` | requests (read-only) with timeline, chat, photos |
+| GET | `/api/admin/requests?provider=&customer=&from=&to=` and `/api/admin/requests/{id}` | requests (read-only) with timeline, chat, photos; `from`/`to` are `yyyy-mm-dd` creation days, both inclusive |
 | POST | `/api/admin/requests/{id}/proof-of-work` | `{ result: verified \| discrepancy, note }`, 409 if already saved |
 | POST | `/api/admin/requests/{id}/reviewed` | `{ finding }` |
 | GET | `/api/admin/reports` and `/api/admin/fault-claims` | customer reports and fault claims |
@@ -73,7 +73,14 @@ Endpoints this app expects (each one is also written above its function in `src/
 | GET | `/api/admin/analytics?days=30&category=` | numbers for the charts |
 | GET / POST | `/api/admin/rules` | PRM-01 to PRM-21, each with a `version`; POST `{ changes: [{ code, key, value, version }], reason, effectiveFrom }`; 409 `stale` if another admin saved first |
 | GET | `/api/admin/rules/{code}/history` | every saved version of one rule |
+| GET | `/api/admin/activity?area=&admin=&search=&cursor=` | activity log, newest first, 20 per page: `{ items, nextCursor }` (BR-R29); every admin action above must add an entry |
+| GET | `/api/admin/admins` | admin names, for the activity filter |
 | GET / POST | `/api/admin/agreements` | agreement versions with `text` or `fileUrl`; POST is multipart: `kind, effectiveFrom, summary, text, file (PDF)`; 422 `empty_text` / `past_date` |
+
+### Session rules the server must follow
+
+- **Inactivity (PRM-11):** the app warns for the last minute and then logs out. The server must also expire tokens after the same time without requests.
+- **Admin rights removed:** any `/api/admin/*` call from an account that is no longer an admin returns **403 with `code: "not_admin"`**. The app then logs out and explains why. Other 403s are shown as normal errors.
 
 ### Live updates (Laravel Echo + Reverb)
 

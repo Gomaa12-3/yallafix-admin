@@ -11,7 +11,9 @@ export const useAuthStore = defineStore('auth', () => {
   const user = ref<AdminUser | null>(null)
   const token = ref<string | null>(getToken())
   const checked = ref(false) // true once we have checked a saved token with the server
-  const sessionExpired = ref(false)
+  // Why the last session ended, so the login page can explain it
+  const endReason = ref<'expired' | 'idle' | 'notAdmin' | null>(null)
+  const sessionExpired = computed(() => endReason.value !== null)
 
   const isLoggedIn = computed(() => !!token.value && !!user.value)
 
@@ -20,7 +22,7 @@ export const useAuthStore = defineStore('auth', () => {
     token.value = result.token
     user.value = result.user
     setToken(result.token)
-    sessionExpired.value = false
+    endReason.value = null
     checked.value = true
   }
 
@@ -56,10 +58,20 @@ export const useAuthStore = defineStore('auth', () => {
     clear()
   }
 
-  function expire() {
+  function expire(reason: 'expired' | 'idle' | 'notAdmin' = 'expired') {
     clear()
-    sessionExpired.value = true
+    endReason.value = reason
   }
 
-  return { user, token, checked, sessionExpired, isLoggedIn, login, restore, logout, expire }
+  // Logged out for being away too long: tell the server, then forget the session here
+  async function idleLogout() {
+    try {
+      await authApi.logout()
+    } catch {
+      // The token may already be expired on the server; that's fine
+    }
+    expire('idle')
+  }
+
+  return { user, token, checked, endReason, sessionExpired, isLoggedIn, login, restore, logout, expire, idleLogout }
 })

@@ -1,7 +1,7 @@
 // Providers (UC-A08 suspend, UC-A09 reinstate, UC-A10 remove)
 import { ApiError, http, USE_MOCK } from './http'
 import { delay } from './mock/data'
-import { ago, clone, providers } from './mock/db'
+import { ago, clone, logActivity, providers } from './mock/db'
 import type { ProviderDetail, ProviderStatus, ProviderSummary } from './types'
 
 // GET /api/admin/providers -> ProviderSummary[]
@@ -34,6 +34,7 @@ export async function setProviderStatus(id: string, status: ProviderStatus, reas
     if (status !== 'active') found.openRequests = 0
     const label = status === 'active' ? 'Reinstated' : status === 'suspended' ? 'Suspended' : 'Removed'
     found.history.push({ at: ago(0), text: `${label}: ${reason}` })
+    logActivity('providers', status === 'active' ? 'providerReinstated' : status === 'suspended' ? 'providerSuspended' : 'providerRemoved', found.name, reason, { name: 'providerDetail', params: { id } })
     return
   }
   await http.post(`/admin/providers/${id}/status`, { status, reason })

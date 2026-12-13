@@ -12,6 +12,7 @@ export const MOCK_ADMIN: AdminUser & { password: string } = {
   email: 'admin@yallafix.test',
   password: 'Password123!',
   role: 'admin',
+  idleTimeoutMinutes: 30,
 }
 
 // A customer account, to test that non-admins are refused

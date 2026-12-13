@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { listRules, saveRules } from '@/api/rules'
@@ -72,8 +72,29 @@ function discard() {
   for (const key of Object.keys(edits)) delete edits[key]
 }
 
-// Warn before leaving the page with unsaved changes
-onBeforeRouteLeave(() => (changes.value.length === 0 ? true : window.confirm(t('rules.pending', changes.value.length))))
+// Warn before leaving the page with unsaved changes, in the app's own window
+const leaveOpen = ref(false)
+let leaveAnswer: ((leave: boolean) => void) | null = null
+onBeforeRouteLeave(() => {
+  if (changes.value.length === 0) return true
+  leaveOpen.value = true
+  return new Promise<boolean>((resolve) => {
+    leaveAnswer = resolve
+  })
+})
+function answerLeave(leave: boolean) {
+  leaveOpen.value = false
+  leaveAnswer?.(leave)
+  leaveAnswer = null
+}
+// Closing the tab or reloading can only use the browser's own warning
+function onBeforeUnload(event: BeforeUnloadEvent) {
+  if (changes.value.length === 0) return
+  event.preventDefault()
+  event.returnValue = ''
+}
+onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
+onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload))
 
 const unitLabel = (unit: string) => t(`rules.units.${unit}`)
 const fieldLabel = (rule: BusinessRule, fieldKey: string) => (fieldKey === 'value' ? t(`rules.params.${rule.code}`) : t(`rules.fields.${fieldKey}`))
@@ -197,6 +218,17 @@ async function confirmSave(reason: string) {
     </template>
 
     <RuleHistoryDialog :code="historyCode" @close="historyCode = null" />
+
+    <ConfirmDialog
+      :open="leaveOpen"
+      :title="t('session.leaveTitle')"
+      :message="`${t('rules.pending', changes.length)}. ${t('session.leaveBody')}`"
+      :confirm-label="t('session.leave')"
+      :cancel-label="t('session.keepEditing')"
+      tone="danger"
+      @close="answerLeave(false)"
+      @confirm="answerLeave(true)"
+    />
 
     <ConfirmDialog
       :open="saveOpen"

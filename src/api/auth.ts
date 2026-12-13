@@ -1,7 +1,16 @@
 // Login and logout calls. Pages never call axios directly; they use these functions.
 import { ApiError, http, USE_MOCK } from './http'
 import { delay, MOCK_ADMIN, MOCK_CUSTOMER } from './mock/data'
+import { rules } from './mock/db'
 import type { AdminUser, LoginResponse } from './types'
+
+// The idle limit follows the current PRM-11 value, like the real server would send
+function mockUser(): AdminUser {
+  const { password: _hidden, ...user } = MOCK_ADMIN
+  void _hidden
+  const minutes = rules.find((rule) => rule.code === 'PRM-11')?.fields[0]?.value
+  return { ...user, idleTimeoutMinutes: Number(minutes ?? user.idleTimeoutMinutes) }
+}
 
 // POST /api/admin/login  { email, password } -> { token, user }
 // The server must refuse non-admin accounts with 403 and code "not_admin".
@@ -10,9 +19,7 @@ export async function login(email: string, password: string): Promise<LoginRespo
     await delay(800)
     const cleanEmail = email.trim().toLowerCase()
     if (cleanEmail === MOCK_ADMIN.email && password === MOCK_ADMIN.password) {
-      const { password: _hidden, ...user } = MOCK_ADMIN
-      void _hidden
-      return { token: 'mock-admin-token', user }
+      return { token: 'mock-admin-token', user: mockUser() }
     }
     if (cleanEmail === MOCK_CUSTOMER.email && password === MOCK_CUSTOMER.password) {
       throw new ApiError(403, 'not_admin', 'Not an admin')
@@ -23,13 +30,11 @@ export async function login(email: string, password: string): Promise<LoginRespo
   return data
 }
 
-// GET /api/admin/me -> AdminUser  (checks the saved token is still valid)
+// GET /api/admin/me -> AdminUser  (checks the saved token is still valid; includes idleTimeoutMinutes)
 export async function fetchMe(): Promise<AdminUser> {
   if (USE_MOCK) {
     await delay(200)
-    const { password: _hidden, ...user } = MOCK_ADMIN
-    void _hidden
-    return user
+    return mockUser()
   }
   const { data } = await http.get<AdminUser>('/admin/me')
   return data

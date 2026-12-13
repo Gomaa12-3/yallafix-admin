@@ -20,4 +20,5 @@ export const navItems: NavItem[] = [
   { name: 'reviews', labelKey: 'nav.reviews', icon: 'star' },
   { name: 'analytics', labelKey: 'nav.analytics', icon: 'chart' },
   { name: 'rules', labelKey: 'nav.rules', icon: 'settings' },
+  { name: 'activity', labelKey: 'nav.activity', icon: 'clock' },
 ]

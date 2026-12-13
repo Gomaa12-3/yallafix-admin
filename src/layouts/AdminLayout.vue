@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
@@ -8,6 +8,8 @@ import BrandLogo from '@/components/ui/BrandLogo.vue'
 import LanguageSwitch from '@/components/ui/LanguageSwitch.vue'
 import ToastStack from '@/components/ui/ToastStack.vue'
 import { navItems } from './navItems'
+import IdleWarning from './IdleWarning.vue'
+import { useIdleLogout } from '@/session/useIdleLogout'
 
 // Layout for every admin page: sidebar on big screens, slide-in menu on phones.
 const { t } = useI18n()
@@ -45,6 +47,14 @@ function onKey(event: KeyboardEvent) {
 }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+
+// Inactivity logout (PRM-11): warn for the last minute, then log out
+const idleMinutes = computed(() => auth.user?.idleTimeoutMinutes ?? 30)
+const idle = useIdleLogout(idleMinutes, async () => {
+  const from = route.fullPath
+  await auth.idleLogout()
+  router.replace({ name: 'login', query: { redirect: from } })
+})
 
 async function logout() {
   loggingOut.value = true
@@ -106,7 +116,8 @@ async function logout() {
     <main id="main" class="main" tabindex="-1">
       <RouterView />
     </main>
-    <ToastStack />
+    <IdleWarning :open="idle.warning.value" :seconds="idle.secondsLeft.value" @stay="idle.stay" @logout="logout" />
+  <ToastStack />
   </div>
 </template>
 

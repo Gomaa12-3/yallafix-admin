@@ -1,7 +1,7 @@
 // Customers: list, details and reinstating a suspended account (proposed in OI-19)
 import { ApiError, http, USE_MOCK } from './http'
 import { delay } from './mock/data'
-import { ago, clone, customers } from './mock/db'
+import { ago, clone, customers, logActivity } from './mock/db'
 import type { CustomerDetail, CustomerSummary } from './types'
 
 // GET /api/admin/customers -> CustomerSummary[]
@@ -34,6 +34,7 @@ export async function reinstateCustomer(id: string, reason: string): Promise<voi
     if (found.status !== 'suspended') throw new ApiError(409, 'not_suspended', 'Not suspended')
     found.status = 'active'
     found.history.push({ at: ago(0), text: `Reinstated: ${reason}` })
+    logActivity('customers', 'customerReinstated', found.name, reason, { name: 'customerDetail', params: { id } })
     return
   }
   await http.post(`/admin/customers/${id}/reinstate`, { reason })

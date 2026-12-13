@@ -6,6 +6,7 @@ export interface AdminUser {
   name: string
   email: string
   role: 'admin'
+  idleTimeoutMinutes: number // PRM-11: log out after this many minutes without activity
 }
 
 export interface LoginResponse {
@@ -363,4 +364,59 @@ export interface CustomerDetail extends CustomerSummary {
   balances: { id: string; requestId: string; requestRef: string; kind: 'unpaidFee' | 'cancellationCharge'; amount: number; since: string }[]
   recentRequests: { id: string; ref: string; category: string; status: RequestStatus; createdAt: string }[]
   history: { at: string; text: string }[]
+}
+
+// ---------- Activity log (every admin action is logged with who, when and why: BR-R29, POL-NEU-04) ----------
+
+export type ActivityArea = 'applications' | 'providers' | 'customers' | 'requests' | 'reports' | 'fees' | 'cancellations' | 'categories' | 'reviews' | 'rules' | 'agreements'
+
+export type ActivityAction =
+  | 'applicationApproved'
+  | 'applicationRejected'
+  | 'applicationChanges'
+  | 'idVerified'
+  | 'idRefused'
+  | 'serviceApproved'
+  | 'serviceRejected'
+  | 'serviceChanges'
+  | 'providerSuspended'
+  | 'providerReinstated'
+  | 'providerRemoved'
+  | 'customerReinstated'
+  | 'proofRecorded'
+  | 'requestChecked'
+  | 'findingRecorded'
+  | 'reportDismissed'
+  | 'reportActionTaken'
+  | 'claimDecided'
+  | 'feeDecided'
+  | 'chargeInvoiced'
+  | 'categoryCreated'
+  | 'categoryUpdated'
+  | 'categoryDeleted'
+  | 'reviewKept'
+  | 'reviewRemoved'
+  | 'rulesSaved'
+  | 'agreementPublished'
+
+export interface ActivityEntry {
+  id: string
+  at: string
+  adminName: string
+  area: ActivityArea
+  action: ActivityAction
+  target: string // who or what it was about, e.g. "Ahmed Samir" or "#1038"
+  detail: string | null // the reason or note the admin wrote
+  link: { name: string; params?: Record<string, string>; query?: Record<string, string> } | null
+}
+
+export interface ActivityPage {
+  items: ActivityEntry[]
+  nextCursor: string | null // null = no more pages
+}
+
+export interface ActivityFilters {
+  area: ActivityArea | ''
+  admin: string // '' = all admins
+  search: string
 }

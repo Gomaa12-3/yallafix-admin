@@ -1,7 +1,7 @@
 // Unpaid final fees (UC-A24). Amounts and cover come from the server.
 import { ApiError, http, USE_MOCK } from './http'
 import { delay } from './mock/data'
-import { ago, clone, unpaidFees } from './mock/db'
+import { ago, clone, logActivity, unpaidFees } from './mock/db'
 import type { UnpaidFeeCase } from './types'
 
 // GET /api/admin/unpaid-fees -> UnpaidFeeCase[]
@@ -24,6 +24,7 @@ export async function decideUnpaidFee(id: string, decision: FeeDecision, reason:
     found.status = decision
     if (decision === 'covered') found.customerWarnings += 1
     found.resolution = { at: ago(0), note: reason }
+    logActivity('fees', 'feeDecided', found.requestRef, reason, { name: 'unpaidFees', query: { id } })
     return
   }
   await http.post(`/admin/unpaid-fees/${id}/decision`, { decision, reason })

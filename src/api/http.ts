@@ -68,6 +68,8 @@ http.interceptors.response.use(
     }
     // Token expired or revoked: the auth store listens for this and sends the admin to login
     if (status === 401) window.dispatchEvent(new CustomEvent('yf:unauthorized'))
+    // Admin rights were removed while logged in: the server answers 403 with code "not_admin"
+    if (status === 403 && data?.code === 'not_admin') window.dispatchEvent(new CustomEvent('yf:not-admin'))
     return Promise.reject(new ApiError(status, data?.code ?? null, data?.message ?? error.message, fieldErrors))
   },
 )

@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { listRequests } from '@/api/requests'
+import { listRequests, type RequestFilters } from '@/api/requests'
+import { listProviders } from '@/api/providers'
 import type { RequestStatus, RequestSummary } from '@/api/types'
 import { useAsync } from '@/composables/useAsync'
 import { useFormat } from '@/composables/useFormat'
@@ -15,8 +17,41 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 // On phones the columns scroll sideways, one column at a time.
 const { t } = useI18n()
 const { timeAgo, timeLeft } = useFormat()
-const requests = useAsync(listRequests)
-onMounted(requests.run)
+const route = useRoute()
+const router = useRouter()
+
+// Provider, customer and dates are filtered by the server and kept in the address,
+// so a filtered view can be bookmarked or shared with another admin.
+const q = (key: string) => (typeof route.query[key] === 'string' ? (route.query[key] as string) : '')
+const serverFilters = reactive<RequestFilters>({ providerId: q('provider'), customer: q('customer'), from: q('from'), to: q('to') })
+const dateError = computed(() => !!serverFilters.from && !!serverFilters.to && serverFilters.from > serverFilters.to)
+
+const requests = useAsync(() => listRequests({ ...serverFilters }))
+const providers = useAsync(listProviders)
+onMounted(() => {
+  requests.run()
+  providers.run()
+})
+
+let customerTimer: number | undefined
+watch(
+  () => ({ ...serverFilters }),
+  (now, before) => {
+    router.replace({ query: { provider: now.providerId || undefined, customer: now.customer || undefined, from: now.from || undefined, to: now.to || undefined } })
+    if (dateError.value) return
+    // Wait a moment after typing a name, so we don't call the server on every key
+    window.clearTimeout(customerTimer)
+    if (now.customer !== before.customer) customerTimer = window.setTimeout(requests.run, 300)
+    else requests.run()
+  },
+)
+const activeServerFilters = computed(() => [serverFilters.providerId, serverFilters.customer, serverFilters.from, serverFilters.to].filter(Boolean).length)
+function clearServerFilters() {
+  serverFilters.providerId = ''
+  serverFilters.customer = ''
+  serverFilters.from = ''
+  serverFilters.to = ''
+}
 
 const search = ref('')
 const category = ref('')
@@ -72,6 +107,33 @@ const endedTone = (status: RequestStatus) => (status === 'cancelled' ? 'danger' 
       </label>
     </div>
 
+    <fieldset class="filters">
+      <legend class="sr-only">{{ t('requests.filtersLabel') }}</legend>
+      <div class="field">
+        <label for="req-provider">{{ t('requests.provider') }}</label>
+        <select id="req-provider" v-model="serverFilters.providerId">
+          <option value="">{{ t('requests.allProviders') }}</option>
+          <option v-for="p in providers.data.value ?? []" :key="p.id" :value="p.id">{{ p.name }}</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="req-customer">{{ t('requests.customerFilter') }}</label>
+        <input id="req-customer" v-model="serverFilters.customer" type="search" :placeholder="t('requests.customerPlaceholder')" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label for="req-from">{{ t('requests.from') }}</label>
+        <input id="req-from" v-model="serverFilters.from" type="date" :aria-invalid="dateError" :aria-describedby="dateError ? 'req-date-error' : undefined" />
+      </div>
+      <div class="field">
+        <label for="req-to">{{ t('requests.to') }}</label>
+        <input id="req-to" v-model="serverFilters.to" type="date" :aria-invalid="dateError" :aria-describedby="dateError ? 'req-date-error' : undefined" />
+      </div>
+      <button v-if="activeServerFilters" type="button" class="btn btn-ghost clear" @click="clearServerFilters">
+        {{ t('requests.clearFilters') }}
+      </button>
+      <p v-if="dateError" id="req-date-error" class="field-error date-error">{{ t('requests.dateOrder') }}</p>
+    </fieldset>
+
     <div v-if="requests.error.value && !requests.data.value" class="card">
       <StateMessage kind="error" :title="t('common.errorTitle')" :body="t('common.errorBody')" :action-label="t('common.retry')" @action="requests.run()" />
     </div>
@@ -118,6 +180,33 @@ const endedTone = (status: RequestStatus) => (status === 'cancelled' ? 'danger' 
 </template>
 
 <style scoped>
+.filters {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  align-items: end;
+}
+@media (min-width: 900px) {
+  .filters {
+    grid-template-columns: minmax(160px, 1.2fr) minmax(160px, 1.2fr) minmax(140px, 1fr) minmax(140px, 1fr) auto;
+  }
+}
+.filters .field label {
+  font-size: 13px;
+}
+.filters select,
+.filters input {
+  width: 100%;
+}
+.clear {
+  justify-self: start;
+}
+.date-error {
+  grid-column: 1 / -1;
+}
 .narrow {
   width: auto;
   min-width: 170px;
