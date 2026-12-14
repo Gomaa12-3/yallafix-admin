@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { decideUnpaidFee, listUnpaidFees, type FeeDecision } from '@/api/fees'
@@ -33,11 +33,25 @@ const selectedId = computed(() => (typeof route.query.id === 'string' ? route.qu
 function select(id: string | null) {
   router.replace({ query: { id: id ?? undefined } })
 }
-watch(show, () => select(null))
+// Changing the tab clears the selection, except when we switch to the tab of a case opened by a link
+let followingLink = false
+watch(show, () => {
+  if (!followingLink) select(null)
+})
 
 const all = computed(() => fees.data.value ?? [])
 const visible = computed(() => all.value.filter((c) => (show.value === 'open') === (c.status === 'open')))
 const selected = computed(() => all.value.find((c) => c.id === selectedId.value) ?? null)
+// A link to a closed case (from the dashboard or the activity log) opens the Closed tab
+watch(selected, async (item) => {
+  const wanted: Show | null = item ? (item.status === 'open' ? 'open' : 'closed') : null
+  if (wanted && show.value !== wanted) {
+    followingLink = true
+    show.value = wanted
+    await nextTick()
+    followingLink = false
+  }
+})
 const tabs = computed(() => [
   { value: 'open' as const, label: t('common.open'), count: fees.data.value ? all.value.filter((c) => c.status === 'open').length : undefined },
   { value: 'closed' as const, label: t('common.closed') },
@@ -89,6 +103,7 @@ async function confirm(reason: string) {
               </span>
               <span class="side">
                 <StatusPill :tone="tone(item.status)" :label="t(`status.${item.status}`)" />
+                <StatusPill v-if="item.latePayment" tone="success" :label="t('fees.paidLate')" />
                 {{ timeAgo(item.reportedAt) }}
               </span>
             </button>
@@ -151,6 +166,39 @@ async function confirm(reason: string) {
             <blockquote class="quote" dir="auto">{{ selected.providerNote }}</blockquote>
           </section>
 
+          <!-- OI-20: who has been paid what. The provider gets the normal share once, never share + cover. -->
+          <section v-if="selected.payout" class="section">
+            <h3><AppIcon name="cash" :size="18" />{{ t('fees.payout.title') }}</h3>
+            <p v-if="selected.latePayment" class="note success">
+              <AppIcon name="check" :size="18" />
+              {{ t('fees.payout.latePaid', { name: selected.customerName, amount: money(selected.latePayment.amount), date: dateTime(selected.latePayment.paidAt) }) }}
+            </p>
+            <table class="split">
+              <caption class="sr-only">{{ t('fees.payout.title') }}</caption>
+              <tbody>
+                <tr>
+                  <th scope="row">{{ t('fees.payout.share') }}</th>
+                  <td class="tnum">{{ money(selected.payout.share) }}</td>
+                  <td class="state">{{ t('fees.payout.shareHint') }}</td>
+                </tr>
+                <tr>
+                  <th scope="row">{{ t('fees.payout.cover') }}</th>
+                  <td class="tnum">{{ money(selected.payout.coverPaid) }}</td>
+                  <td class="state"><StatusPill tone="success" :label="t('fees.payout.sent')" /></td>
+                </tr>
+                <tr>
+                  <th scope="row">{{ t('fees.payout.rest') }}</th>
+                  <td class="tnum">{{ money(selected.payout.rest) }}</td>
+                  <td class="state">
+                    <StatusPill v-if="selected.payout.restStatus === 'sent'" tone="success" :label="t('fees.payout.sentOn', { date: dateTime(selected.payout.restSentAt!) })" />
+                    <StatusPill v-else tone="neutral" :label="t('fees.payout.waiting')" />
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="plain muted">{{ selected.latePayment ? t('fees.payout.keptNote') : t('fees.payout.waitingNote') }}</p>
+          </section>
+
           <section v-if="selected.resolution" class="section">
             <h3><AppIcon name="check" :size="18" />{{ t('reports.resolution') }}</h3>
             <p class="plain" dir="auto">{{ selected.resolution.note }}</p>
@@ -202,5 +250,34 @@ async function confirm(reason: string) {
 }
 .bad {
   color: var(--danger);
+}
+.split {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.split th,
+.split td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: middle;
+}
+.split th {
+  font-weight: 500;
+}
+.split td.tnum {
+  font-weight: 600;
+  text-align: end;
+  white-space: nowrap;
+}
+.split .state {
+  text-align: end;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.split tr:first-child th,
+.split tr:first-child td {
+  font-weight: 600;
 }
 </style>

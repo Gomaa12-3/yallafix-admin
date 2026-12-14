@@ -94,7 +94,7 @@ Endpoints this app expects (each one is also written above its function in `src/
 | POST | `/api/admin/reports/{id}/dismiss` | `{ reason }`, only after the finding `noBreach` |
 | POST | `/api/admin/reports/{id}/actions` | `{ actions: [{ action: warning \| suspend \| remove \| removeReview, reason }] }`, one reason per action, only after the finding `breach` |
 | POST | `/api/admin/fault-claims/{id}/decision` | `{ atFault, reason }` |
-| GET | `/api/admin/unpaid-fees` | unpaid final fee cases (cover amount calculated by the server) |
+| GET | `/api/admin/unpaid-fees` | unpaid final fee cases (cover amount calculated by the server); covered cases also have `payout { share, coverPaid, rest, restStatus, restSentAt }` and `latePayment { paidAt, amount }` (OI-20) |
 | POST | `/api/admin/unpaid-fees/{id}/decision` | `{ decision: covered \| rejected \| paid, reason }` |
 | GET | `/api/admin/cancellation-charges` | requests cancelled In Progress, with both sides' statements (UC-A27) |
 | POST | `/api/admin/cancellation-charges/{id}/invoice` | `{ amount, note }`; 422 `invalid_amount`, 409 `already_invoiced` |
@@ -107,9 +107,19 @@ Endpoints this app expects (each one is also written above its function in `src/
 | GET | `/api/admin/analytics?days=30&category=` or `?from=yyyy-mm-dd&to=yyyy-mm-dd` | numbers for the charts, plus `providerResponse` (providers with 5+ requests, lowest answer rate first, max 10); custom range at most 366 days, 422 `invalid_range` |
 | GET / POST | `/api/admin/rules` | PRM-01 to PRM-21, each with a `version`; POST `{ changes: [{ code, key, value, version }], reason, effectiveFrom }`; 409 `stale` if another admin saved first |
 | GET | `/api/admin/rules/{code}/history` | every saved version of one rule |
+| GET | `/api/admin/disputes` | open and closed `NoShowAppeal` and `WarrantyClaim` cases (see `src/api/types.ts`) |
+| POST | `/api/admin/no-show-appeals/{id}/decision` | `{ result: upheld \| overturned, reason }`; overturned removes the PRM-04 charge (refund if paid) and the customer warning; 409 `already_decided` (OI-21) |
+| POST | `/api/admin/warranty-claims/{id}/decision` | `{ result: repairOrdered, reason, repairBy }` or `{ result: refusalAccepted, reason }`; 422 `invalid_date`, 409 `already_decided` (OI-16) |
 | GET | `/api/admin/activity?area=&admin=&search=&cursor=` | activity log, newest first, 20 per page: `{ items, nextCursor }` (BR-R29); every admin action above must add an entry |
 | GET | `/api/admin/admins` | admin names, for the activity filter |
 | GET / POST | `/api/admin/agreements` | agreement versions with `text` or `fileUrl`; POST is multipart: `kind, effectiveFrom, summary, text, file (PDF)`; 422 `empty_text` / `past_date` |
+
+### Extra fields from the open issues
+
+- Requests: `endReason` (`providerNoShow`, `customerNoShow` or null) in the list, and `noShow` (see `NoShowRecord`) on the request page (OI-21, OI-22).
+- Providers: `missedVisits`, how many jobs the system ended as "Provider didn't come".
+- Business rules: `proposed: true` marks a new parameter whose number is not confirmed yet. **PRM-22** (missed visit grace, 2 h) and **PRM-23** (no-show waiting time, 15 min) are placeholders: the open-issue notes reuse PRM-21 and PRM-22 for other things, so the team must confirm the numbers.
+- Still to decide (not built): what happens if a provider misses the repair date the admin set on a warranty claim, and whether the 48-hour appeal window is a parameter.
 
 ### Session rules the server must follow
 

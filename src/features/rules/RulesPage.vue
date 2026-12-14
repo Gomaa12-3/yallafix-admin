@@ -161,6 +161,7 @@ async function confirmSave(reason: string) {
                 <p class="rule-name">
                   {{ t(`rules.params.${rule.code}`) }}
                   <span class="code num">{{ rule.code }}</span>
+                  <span v-if="rule.proposed" class="proposed-tag" :title="t('rules.proposedHint')">{{ t('rules.proposed') }}</span>
                   <span v-if="isChanged(rule)" class="changed-tag">{{ t('rules.changed') }}</span>
                 </p>
                 <p class="rule-meta">
@@ -326,6 +327,13 @@ async function confirmSave(reason: string) {
   border-radius: 999px;
   background: var(--brand-brown);
   color: #fff;
+}
+.proposed-tag {
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px dashed var(--warning);
+  color: var(--warning);
 }
 .rule-meta {
   margin: 4px 0 0;

@@ -17,6 +17,8 @@ const icons: Record<QueueItemType, IconName> = {
   review: 'star',
   faultClaim: 'scale',
   cancellationCharge: 'receipt',
+  noShowAppeal: 'map',
+  warrantyClaim: 'shield',
 }
 
 // Where each kind of item is handled
@@ -28,6 +30,8 @@ const targets: Record<QueueItemType, RouteLocationRaw> = {
   review: { name: 'reviews' },
   faultClaim: { name: 'reports', query: { tab: 'claims' } },
   cancellationCharge: { name: 'cancellations' },
+  noShowAppeal: { name: 'disputes', query: { tab: 'noShow' } },
+  warrantyClaim: { name: 'disputes', query: { tab: 'warranty' } },
 }
 
 const tones: Record<QueueItemStatus, 'danger' | 'warning' | 'info' | 'neutral'> = {

@@ -14,6 +14,7 @@ export const navItems: NavItem[] = [
   { name: 'customers', labelKey: 'nav.customers', icon: 'user' },
   { name: 'requests', labelKey: 'nav.requests', icon: 'clipboard' },
   { name: 'reports', labelKey: 'nav.reports', icon: 'flag' },
+  { name: 'disputes', labelKey: 'nav.disputes', icon: 'shield' },
   { name: 'unpaidFees', labelKey: 'nav.unpaidFees', icon: 'cash' },
   { name: 'cancellations', labelKey: 'nav.cancellations', icon: 'receipt' },
   { name: 'categories', labelKey: 'nav.categories', icon: 'category' },

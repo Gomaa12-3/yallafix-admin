@@ -14,7 +14,7 @@ export interface LoginResponse {
   user: AdminUser
 }
 
-export type QueueItemType = 'application' | 'report' | 'unpaidFee' | 'proofOfWork' | 'review' | 'faultClaim' | 'cancellationCharge'
+export type QueueItemType = 'application' | 'report' | 'unpaidFee' | 'proofOfWork' | 'review' | 'faultClaim' | 'cancellationCharge' | 'noShowAppeal' | 'warrantyClaim'
 
 export type QueueItemStatus = 'pendingReview' | 'urgent' | 'open' | 'toRecord' | 'flagged' | 'waiting'
 
@@ -120,6 +120,7 @@ export interface ProviderDetail extends ProviderSummary {
   reportsCount: number
   services: ServiceOffer[]
   history: { at: string; text: string }[]
+  missedVisits: number // times the system ended a job as "Provider didn't come" (OI-22)
 }
 
 // ---------- Requests (UC-A16 to UC-A18) ----------
@@ -138,6 +139,8 @@ export interface RequestSummary {
   needsProof: boolean
   reviewed: boolean
   flags: ('unpaidFee' | 'report' | 'materialsUnconfirmed')[]
+  // Why a Cancelled request ended, when it was a no-show (OI-21, OI-22); null otherwise
+  endReason: 'providerNoShow' | 'customerNoShow' | null
 }
 
 export interface RequestDetail extends RequestSummary {
@@ -151,6 +154,21 @@ export interface RequestDetail extends RequestSummary {
   photos: { before: string[]; after: string[] }
   warrantyDays: number | null
   proofOfWork: { result: 'verified' | 'discrepancy'; note: string; recordedAt: string; recordedBy: string } | null
+  noShow: NoShowRecord | null
+}
+
+// What happened when a visit did not take place (OI-22 provider didn't come, OI-21 customer not here).
+// Everything here is decided and counted by the server.
+export interface NoShowRecord {
+  kind: 'provider' | 'customer'
+  visitStart: string
+  visitEnd: string
+  endedAt: string
+  endedBy: 'system' | 'provider' // provider didn't come: ended by the system after PRM-22; customer not here: marked by the provider
+  warning: { n: number; limit: number } // the warning given to the side at fault, after it was added
+  charge: { amount: number; status: 'unpaid' | 'paid' | 'removed' | 'refunded' } // provider: start-date charge PRM-05; customer: travel compensation PRM-04
+  depositCarriedOver: boolean // provider didn't come: the customer chooses another provider (UC-S03)
+  appealId: string | null // customer not here: the customer's appeal, if any
 }
 
 // ---------- Reports (UC-A19, UC-A20, UC-A23) and fault claims (UC-A26) ----------
@@ -219,7 +237,63 @@ export interface UnpaidFeeCase {
   customerWarnings: number
   customerWarningLimit: number // PRM-20
   resolution: { at: string; note: string } | null
+  // Covered cases only (OI-20). The provider gets the normal share once: the platform pays the cover now,
+  // the rest when the customer pays. All amounts come from the server.
+  payout: { share: number; coverPaid: number; rest: number; restStatus: 'waitingForCustomer' | 'sent'; restSentAt: string | null } | null
+  latePayment: { paidAt: string; amount: number } | null // the customer paid after the case was covered
 }
+
+// ---------- Disputes: customer not here appeals (OI-21) and warranty refusals (OI-16) ----------
+
+export interface DisputeBase {
+  id: string
+  requestId: string
+  requestRef: string
+  category: string
+  customerId: string
+  customerName: string
+  providerId: string
+  providerName: string
+  decision: { result: string; reason: string; at: string; by: string; repairBy?: string | null } | null
+}
+
+export interface NoShowAppeal extends DisputeBase {
+  kind: 'noShow'
+  appealedAt: string
+  status: 'open' | 'upheld' | 'overturned' // upheld = charge and warning stay; overturned = both removed
+  customerStatement: string
+  evidence: {
+    visitStart: string
+    visitEnd: string
+    arrivedAt: string
+    location: { check: 'inRange' | 'outOfRange' | 'notShared'; distanceM: number | null; limitM: number } // 300 m
+    whatsapp: { sentAt: string; answer: 'coming' | 'notHome' | null; answeredAt: string | null }
+    calls: { at: string; answered: boolean }[]
+    waitedMinutes: number
+    requiredWaitMinutes: number // PRM-23 in force for this request (number to confirm)
+    markedAt: string
+    doorPhoto: string | null
+    providerNote: string | null
+  }
+  charge: { amount: number; status: 'unpaid' | 'paid' } // PRM-04
+  customerWarnings: number // includes the no-show warning
+  customerWarningLimit: number
+}
+
+export interface WarrantyClaim extends DisputeBase {
+  kind: 'warranty'
+  claimedAt: string
+  status: 'open' | 'repairOrdered' | 'refusalAccepted'
+  completedAt: string
+  warranty: { days: number; endsAt: string; terms: string }
+  problem: string
+  photos: string[] // from the customer, now
+  workPhotos: { before: string[]; after: string[] } // from the original job
+  providerRefusal: { reason: string; at: string }
+  providerRecord: { warnings: number; warningLimit: number; earlierRefusals: number }
+}
+
+export type Dispute = NoShowAppeal | WarrantyClaim
 
 // ---------- Categories (UC-A11 to UC-A13) ----------
 
@@ -298,6 +372,7 @@ export interface BusinessRule {
   fields: RuleField[]
   readOnly: boolean
   version: number // sent back when saving, so a second admin's save is refused (409 "stale")
+  proposed: boolean // new parameter whose number and value the team still has to confirm
   effectiveFrom: string
   setBy: string
   usedIn: string[]
@@ -384,7 +459,7 @@ export interface CustomerDetail extends CustomerSummary {
 
 // ---------- Activity log (every admin action is logged with who, when and why: BR-R29, POL-NEU-04) ----------
 
-export type ActivityArea = 'applications' | 'providers' | 'customers' | 'requests' | 'reports' | 'fees' | 'cancellations' | 'categories' | 'reviews' | 'rules' | 'agreements'
+export type ActivityArea = 'applications' | 'providers' | 'customers' | 'requests' | 'reports' | 'fees' | 'cancellations' | 'categories' | 'reviews' | 'rules' | 'agreements' | 'disputes'
 
 export type ActivityAction =
   | 'applicationApproved'
@@ -414,6 +489,10 @@ export type ActivityAction =
   | 'reviewRemoved'
   | 'rulesSaved'
   | 'agreementPublished'
+  | 'appealUpheld'
+  | 'appealOverturned'
+  | 'warrantyRepairOrdered'
+  | 'warrantyRefusalAccepted'
 
 export interface ActivityEntry {
   id: string

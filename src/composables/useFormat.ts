@@ -38,10 +38,15 @@ export function useFormat() {
     return t('common.inHours', { n: Math.round(minutes / 60) })
   }
 
+  // Clock time only, e.g. 10:04
+  function time(iso: string) {
+    return new Intl.DateTimeFormat(tag(), { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
+  }
+
   // "Dokki, Mohandessin and Giza" in the admin's language
   function list(items: string[]) {
     return new Intl.ListFormat(tag(), { style: 'long', type: 'conjunction' }).format(items)
   }
 
-  return { number, money, date, dateTime, timeAgo, timeLeft, list }
+  return { number, money, date, dateTime, time, timeAgo, timeLeft, list }
 }

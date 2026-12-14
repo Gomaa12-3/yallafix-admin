@@ -120,6 +120,10 @@ async function confirm(reason: string) {
           <span class="label">{{ t('providers.reports') }}</span>
           <span class="value num">{{ number(p.reportsCount) }}</span>
         </div>
+        <div class="tile" :class="{ warn: p.missedVisits > 0 }">
+          <span class="label">{{ t('providers.missedVisits') }}</span>
+          <span class="value num">{{ number(p.missedVisits) }}</span>
+        </div>
       </section>
 
       <div class="cols">
@@ -249,12 +253,7 @@ h1 {
 }
 @media (min-width: 760px) {
   .tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-@media (min-width: 1200px) {
-  .tiles {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   }
 }
 .tile {

@@ -12,6 +12,7 @@ import StatusPill from '@/components/ui/StatusPill.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import PhotoTile from '@/components/ui/PhotoTile.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
+import NoShowCard from './NoShowCard.vue'
 
 // One request, read-only (UC-A16), with its chat (UC-A17) and the proof-of-work record (UC-A18)
 const { t } = useI18n()
@@ -106,6 +107,8 @@ async function confirmChecked() {
           </button>
         </div>
       </header>
+
+      <NoShowCard v-if="r.noShow" :record="r.noShow" :provider-name="r.providerName" :customer-name="r.customerName" />
 
       <p class="note">
         <AppIcon name="lock" :size="18" />

@@ -36,6 +36,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'reviews', name: 'reviews', component: () => import('@/features/reviews/ReviewsPage.vue'), meta: { titleKey: 'nav.reviews', section: 'reviews' } },
       { path: 'analytics', name: 'analytics', component: () => import('@/features/analytics/AnalyticsPage.vue'), meta: { titleKey: 'nav.analytics', section: 'analytics' } },
       { path: 'rules', name: 'rules', component: () => import('@/features/rules/RulesPage.vue'), meta: { titleKey: 'nav.rules', section: 'rules' } },
+      { path: 'disputes', name: 'disputes', component: () => import('@/features/disputes/DisputesPage.vue'), meta: { titleKey: 'nav.disputes', section: 'disputes' } },
       { path: 'activity', name: 'activity', component: () => import('@/features/activity/ActivityPage.vue'), meta: { titleKey: 'nav.activity', section: 'activity' } },
       { path: ':pathMatch(.*)*', name: 'notFound', component: () => import('@/features/common/NotFoundPage.vue'), meta: { titleKey: 'notFound.title' } },
     ],

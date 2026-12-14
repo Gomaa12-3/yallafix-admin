@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures.ts'
 
 // Every page opens without errors, in both languages (and on a phone, see playwright.config.ts)
-const pages = ['/', '/applications', '/providers', '/providers/prv-12', '/customers', '/customers/cus-7', '/requests', '/requests/r-1042', '/reports', '/unpaid-fees', '/cancellation-charges', '/categories', '/reviews', '/analytics', '/rules', '/activity']
+const pages = ['/', '/applications', '/providers', '/providers/prv-12', '/customers', '/customers/cus-7', '/requests', '/requests/r-1042', '/reports', '/disputes', '/disputes?tab=warranty&id=wty-2', '/requests/r-1030', '/unpaid-fees', '/unpaid-fees?id=fee-4', '/cancellation-charges', '/categories', '/reviews', '/analytics', '/rules', '/activity']
 
 for (const locale of ['en', 'ar'] as const) {
   test.describe(`all pages (${locale})`, () => {

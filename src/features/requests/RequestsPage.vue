@@ -165,7 +165,8 @@ const endedTone = (status: RequestStatus) => (status === 'cancelled' ? 'danger' 
                 <AppIcon name="clock" :size="14" />
                 {{ t('requests.ends', { time: timeLeft(r.deadlineAt) }) }}
               </span>
-              <span v-if="r.flags.length || r.needsProof || (r.status === 'completed' && !r.reviewed)" class="tags">
+              <span v-if="r.flags.length || r.needsProof || r.endReason || (r.status === 'completed' && !r.reviewed)" class="tags">
+                <StatusPill v-if="r.endReason" :tone="r.endReason === 'providerNoShow' ? 'danger' : 'warning'" :label="t(`requests.endReasons.${r.endReason}`)" />
                 <StatusPill v-for="flag in r.flags" :key="flag" :tone="flag === 'materialsUnconfirmed' ? 'warning' : 'danger'" :label="t(`requests.flags.${flag}`)" />
                 <StatusPill v-if="r.needsProof" tone="info" :label="t('requests.needsProof')" />
                 <StatusPill v-else-if="r.status === 'completed' && !r.reviewed" tone="neutral" :label="t('requests.notChecked')" />

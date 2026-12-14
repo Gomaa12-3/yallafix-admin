@@ -22,7 +22,7 @@ export async function listRequests(filters: RequestFilters): Promise<RequestSumm
     const toTime = filters.to ? new Date(`${filters.to}T23:59:59`).getTime() : Infinity
     return clone(requests)
       .filter((r) => (!filters.providerId || r.providerId === filters.providerId) && (!customer || r.customerName.toLowerCase().includes(customer)) && new Date(r.createdAt).getTime() >= fromTime && new Date(r.createdAt).getTime() <= toTime)
-      .map(({ id, ref, category, customerName, providerName, status, createdAt, deadlineAt, needsProof, reviewed, flags }) => ({ id, ref, category, customerName, providerName, status, createdAt, deadlineAt, needsProof, reviewed, flags }))
+      .map(({ id, ref, category, customerName, providerName, status, createdAt, deadlineAt, needsProof, reviewed, flags, endReason }) => ({ id, ref, category, customerName, providerName, status, createdAt, deadlineAt, needsProof, reviewed, flags, endReason }))
   }
   const params = { provider: filters.providerId || undefined, customer: filters.customer.trim() || undefined, from: filters.from || undefined, to: filters.to || undefined }
   return (await http.get<RequestSummary[]>('/admin/requests', { params })).data

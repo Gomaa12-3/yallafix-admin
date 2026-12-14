@@ -40,6 +40,8 @@ export function mockDashboard(): DashboardData {
       awaitingProof: 1,
     },
     queue: [
+      { id: 'apl-3', type: 'noShowAppeal', status: 'waiting', title: 'Customer says he was home', reference: '#1028', createdAt: minutesAgo(300) },
+      { id: 'wty-2', type: 'warrantyClaim', status: 'waiting', title: 'Provider refused a warranty repair', reference: '#1036', createdAt: minutesAgo(420) },
       { id: 'can-5', type: 'cancellationCharge', status: 'waiting', title: 'Cleaning cancelled during work', reference: '#1040', createdAt: minutesAgo(55) },
       { id: 'rep-31', type: 'report', status: 'urgent', title: 'Provider did not come', reference: '#1049', createdAt: minutesAgo(12) },
       { id: 'fee-8', type: 'unpaidFee', status: 'open', title: 'Carpentry, EGP 420', reference: '#1042', createdAt: minutesAgo(48) },
@@ -49,7 +51,7 @@ export function mockDashboard(): DashboardData {
       { id: 'rev-12', type: 'review', status: 'flagged', title: 'Review on Mona Khaled', reference: null, createdAt: minutesAgo(1500) },
       { id: 'app-76', type: 'application', status: 'pendingReview', title: 'Youssef Ali, AC technician', reference: null, createdAt: minutesAgo(2900) },
     ],
-    queueTotal: 11,
+    queueTotal: 13,
     generatedAt: new Date().toISOString(),
   }
 }

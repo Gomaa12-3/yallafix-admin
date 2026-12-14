@@ -151,3 +151,59 @@ describe('analytics (UC-A21)', () => {
     expect(data.providerResponse).toEqual([])
   })
 })
+
+describe('customer-not-here appeals (OI-21)', () => {
+  it('removing the charge also removes the warning and the balance', async () => {
+    const { decideAppeal, listDisputes } = await import('./disputes')
+    const { getCustomer } = await import('./customers')
+    const { getRequest } = await import('./requests')
+    const before = await getCustomer('cus-9')
+    await decideAppeal('apl-3', 'overturned', 'The WhatsApp message came after he left')
+    const after = await getCustomer('cus-9')
+    expect(after.warnings).toBe(before.warnings - 1)
+    expect(after.outstandingBalance).toBe(before.outstandingBalance - 150)
+    expect((await getRequest('r-1028')).noShow!.charge.status).toBe('removed')
+    const appeal = (await listDisputes()).find((d) => d.id === 'apl-3')!
+    expect(appeal.status).toBe('overturned')
+    await rejects(decideAppeal('apl-3', 'upheld', 'second try'), 409, 'already_decided')
+  })
+})
+
+describe('warranty refusals (OI-16)', () => {
+  it('ordering a repair needs a date that is not in the past', async () => {
+    const { decideWarranty } = await import('./disputes')
+    await rejects(decideWarranty('wty-2', { result: 'repairOrdered', reason: 'Within warranty', repairBy: '2020-01-01' }), 422, 'invalid_date')
+    await decideWarranty('wty-2', { result: 'repairOrdered', reason: 'Within warranty', repairBy: localDateInput(2) })
+    await rejects(decideWarranty('wty-2', { result: 'refusalAccepted', reason: 'x' }), 409, 'already_decided')
+    const page = await listActivity({ area: 'disputes', admin: '', search: '' }, null)
+    expect(page.items[0]!.action).toBe('warrantyRepairOrdered')
+  })
+})
+
+describe('late payment after cover (OI-20)', () => {
+  it('the provider gets the share once: cover now, the rest later', async () => {
+    const { listUnpaidFees, decideUnpaidFee } = await import('./fees')
+    const covered = (await listUnpaidFees()).filter((c) => c.payout)
+    for (const item of covered) expect(item.payout!.coverPaid + item.payout!.rest).toBe(item.payout!.share)
+    const late = covered.find((c) => c.latePayment)!
+    expect(late.status).toBe('covered') // the case stays Covered after a late payment
+    expect(late.payout!.restStatus).toBe('sent')
+
+    await decideUnpaidFee('fee-8', 'covered', 'No payment after reminders')
+    const fee8 = (await listUnpaidFees()).find((c) => c.id === 'fee-8')!
+    expect(fee8.payout).toMatchObject({ coverPaid: 210, restStatus: 'waitingForCustomer' })
+  })
+})
+
+describe('provider did not come (OI-22)', () => {
+  it('shows on the request and on the provider', async () => {
+    const { getRequest } = await import('./requests')
+    const { getProvider } = await import('./providers')
+    const request = await getRequest('r-1030')
+    expect(request.endReason).toBe('providerNoShow')
+    expect(request.noShow).toMatchObject({ kind: 'provider', endedBy: 'system', depositCarriedOver: true })
+    expect((await getProvider('prv-21')).missedVisits).toBe(1)
+    const board = await listRequests({ providerId: 'prv-21', customer: '', from: '', to: '' })
+    expect(board.find((r) => r.id === 'r-1030')!.endReason).toBe('providerNoShow')
+  })
+})

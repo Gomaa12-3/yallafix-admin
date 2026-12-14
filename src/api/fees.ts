@@ -22,7 +22,12 @@ export async function decideUnpaidFee(id: string, decision: FeeDecision, reason:
     const found = unpaidFees.find((item) => item.id === id)
     if (!found) throw new ApiError(404, 'not_found', 'Not found')
     found.status = decision
-    if (decision === 'covered') found.customerWarnings += 1
+    if (decision === 'covered') {
+      found.customerWarnings += 1
+      // Mock only: the server works out the provider's share (fee + approved materials - PRM-07 commission)
+      const share = found.amount - Math.round(found.amount * 0.1)
+      found.payout = { share, coverPaid: found.coverAmount, rest: share - found.coverAmount, restStatus: 'waitingForCustomer', restSentAt: null }
+    }
     found.resolution = { at: ago(0), note: reason }
     logActivity('fees', 'feeDecided', found.requestRef, reason, { name: 'unpaidFees', query: { id } })
     return
