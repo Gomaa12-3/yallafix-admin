@@ -1,0 +1,153 @@
+// The test (mock) API follows the same rules the real server must follow.
+// These tests make sure the screens are built against the right behaviour:
+// if one fails after a change, a rule from the use cases was broken.
+import { describe, expect, it } from 'vitest'
+import { ApiError } from './http'
+import { decideApplication, verifyId } from './applications'
+import { dismissReport, recordFinding, takeAction } from './reports'
+import { setCancellationCharge } from './cancellations'
+import { listRules, saveRules, getRuleHistory } from './rules'
+import { listCustomers, reinstateCustomer } from './customers'
+import { listProviders } from './providers'
+import { listRequests } from './requests'
+import { listActivity } from './activity'
+import { fetchAnalytics } from './analytics'
+import { login } from './auth'
+import { localDateInput } from '@/utils/dates'
+
+// Expect a call to fail with this HTTP status and error code
+async function rejects(promise: Promise<unknown>, status: number, code: string) {
+  const error = await promise.then(
+    () => null,
+    (e: unknown) => e,
+  )
+  expect(error).toBeInstanceOf(ApiError)
+  expect((error as ApiError).status).toBe(status)
+  expect((error as ApiError).code).toBe(code)
+}
+
+describe('login', () => {
+  it('accepts the admin and refuses a customer with not_admin', async () => {
+    const result = await login('admin@yallafix.test', 'Password123!')
+    expect(result.user.role).toBe('admin')
+    expect(result.user.idleTimeoutMinutes).toBe(30)
+    await rejects(login('customer@yallafix.test', 'Password123!'), 403, 'not_admin')
+    await rejects(login('admin@yallafix.test', 'wrong'), 422, 'invalid_credentials')
+  })
+})
+
+describe('applications (UC-A02, UC-A03)', () => {
+  it('cannot approve until the ID is verified', async () => {
+    await rejects(decideApplication('app-77', { decision: 'approve' }), 409, 'id_not_verified')
+    await verifyId('app-77', 'verified', 'Matches the selfie')
+    await expect(decideApplication('app-77', { decision: 'approve' })).resolves.toBeUndefined()
+  })
+})
+
+describe('reports (UC-A19, UC-A20, UC-A23)', () => {
+  it('needs a finding before dismissing or acting', async () => {
+    await rejects(dismissReport('rep-31', 'No proof'), 409, 'no_finding')
+    await rejects(takeAction('rep-31', [{ action: 'warning', reason: 'No-show' }]), 409, 'no_breach_finding')
+  })
+
+  it('a "no breach" finding allows dismiss but not action', async () => {
+    await recordFinding('rep-29', 'noBreach', 'Chat is polite')
+    await rejects(takeAction('rep-29', [{ action: 'warning', reason: 'x' }]), 409, 'no_breach_finding')
+    await expect(dismissReport('rep-29', 'Chat is polite')).resolves.toBeUndefined()
+  })
+
+  it('a finding can only be recorded once', async () => {
+    await recordFinding('rep-33', 'breach', 'Unsafe mixing confirmed')
+    await rejects(recordFinding('rep-33', 'noBreach', 'changed my mind'), 409, 'finding_exists')
+  })
+})
+
+describe('cancellation charges (UC-A27)', () => {
+  it('refuses decimals and negative amounts, then invoices once', async () => {
+    await rejects(setCancellationCharge('can-5', 10.5, 'x'), 422, 'invalid_amount')
+    await rejects(setCancellationCharge('can-5', -1, 'x'), 422, 'invalid_amount')
+    await setCancellationCharge('can-5', 300, 'Two sockets installed')
+    await rejects(setCancellationCharge('can-5', 300, 'again'), 409, 'already_invoiced')
+  })
+})
+
+describe('business rules (UC-A22)', () => {
+  it('refuses a save based on an old version (another admin saved first)', async () => {
+    const rule = (await listRules()).find((r) => r.code === 'PRM-02')!
+    const change = { code: 'PRM-02', key: 'value', value: 40, version: rule.version }
+    await saveRules([change], 'More time', localDateInput())
+    await rejects(saveRules([{ ...change, value: 50 }], 'Even more', localDateInput()), 409, 'stale')
+    const history = await getRuleHistory('PRM-02')
+    expect(history[0]!.values[0]!.value).toBe(40) // newest first
+  })
+
+  it('refuses values outside the allowed range', async () => {
+    const rule = (await listRules()).find((r) => r.code === 'PRM-11')!
+    await rejects(saveRules([{ code: 'PRM-11', key: 'value', value: 1, version: rule.version }], 'x', localDateInput()), 422, 'out_of_range')
+  })
+})
+
+describe('customers', () => {
+  it('lists money owed first and pages 20 at a time', async () => {
+    const first = await listCustomers({ status: 'all', search: '' }, null)
+    expect(first.items).toHaveLength(20)
+    expect(first.items[0]!.outstandingBalance).toBeGreaterThan(0)
+    expect(first.nextCursor).not.toBeNull()
+    const second = await listCustomers({ status: 'all', search: '' }, first.nextCursor)
+    const ids = new Set([...first.items, ...second.items].map((c) => c.id))
+    expect(ids.size).toBe(first.items.length + second.items.length)
+    expect(first.counts.suspended).toBe(2)
+  })
+
+  it('only a suspended customer can be reinstated', async () => {
+    await rejects(reinstateCustomer('cus-9', 'x'), 409, 'not_suspended')
+    await reinstateCustomer('cus-14', 'Paid everything')
+    const page = await listCustomers({ status: 'suspended', search: '' }, null)
+    expect(page.items.map((c) => c.id)).not.toContain('cus-14')
+  })
+})
+
+describe('providers and requests filters', () => {
+  it('filters providers by status and search', async () => {
+    const page = await listProviders({ status: 'active', search: 'salma' }, null)
+    expect(page.items.map((p) => p.name)).toEqual(['Salma Tarek'])
+    expect(page.counts).toMatchObject({ active: 5, suspended: 1, removed: 1 })
+  })
+
+  it('filters requests by provider and by an empty date range', async () => {
+    const byProvider = await listRequests({ providerId: 'prv-12', customer: '', from: '', to: '' })
+    expect(byProvider.length).toBeGreaterThan(0)
+    const future = await listRequests({ providerId: '', customer: '', from: '2030-01-01', to: '2030-01-02' })
+    expect(future).toEqual([])
+  })
+})
+
+describe('activity log (BR-R29)', () => {
+  it('records every admin action, newest first', async () => {
+    await verifyId('app-76', 'refused', 'Name does not match')
+    const page = await listActivity({ area: '', admin: '', search: '' }, null)
+    expect(page.items[0]).toMatchObject({ action: 'idRefused', target: expect.any(String), detail: 'Name does not match' })
+    const onlyRules = await listActivity({ area: 'rules', admin: '', search: '' }, null)
+    expect(onlyRules.items.every((e) => e.area === 'rules')).toBe(true)
+  })
+})
+
+describe('analytics (UC-A21)', () => {
+  it('a custom range returns one point per day', async () => {
+    const data = await fetchAnalytics({ from: '2026-10-01', to: '2026-10-31' }, null)
+    expect(data.daily).toHaveLength(31)
+  })
+
+  it('lists slow providers lowest answer rate first, with at least 5 requests', async () => {
+    const data = await fetchAnalytics({ days: 30 }, null)
+    const rates = data.providerResponse.map((r) => r.answerRate)
+    expect(rates).toEqual([...rates].sort((a, b) => a - b))
+    expect(data.providerResponse.every((r) => r.received >= 5 && r.answered + r.expired === r.received)).toBe(true)
+  })
+
+  it('a range before launch has no requests', async () => {
+    const data = await fetchAnalytics({ from: '2025-12-01', to: '2025-12-31' }, null)
+    expect(data.totals.requests).toBe(0)
+    expect(data.providerResponse).toEqual([])
+  })
+})

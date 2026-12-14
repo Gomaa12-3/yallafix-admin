@@ -3,7 +3,8 @@ import type { AdminUser, DashboardData } from '../types'
 
 // Waits like a real network call, so loading states can be seen
 export function delay(ms = 600) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
+  // No waiting in automated tests, so they run fast
+  return new Promise((resolve) => setTimeout(resolve, import.meta.env.MODE === 'test' ? 0 : ms))
 }
 
 export const MOCK_ADMIN: AdminUser & { password: string } = {

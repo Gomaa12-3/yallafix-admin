@@ -18,6 +18,33 @@ Test account (built-in test data, no backend needed):
 
 Ports: provider app 5173, customer app 5174, admin app 5175.
 
+## Tests
+
+There are two kinds of tests. Both use the test data, so no backend is needed.
+
+| Command | What it checks | Time |
+| --- | --- | --- |
+| `npm test` | Unit and component tests (Vitest): business rules in the test API, translations, paging, inactivity logout, error handling, dialogs, login page | a few seconds |
+| `npm run test:watch` | Same, but re-runs every time you save a file | |
+| `npm run test:e2e` | Browser tests (Playwright): real clicks through the main flows, and every page in English and Arabic on desktop and phone | about 3 minutes |
+| `npm run test:e2e:ui` | Browser tests in a window where you can watch each step | |
+| `npm run check` | Type check + unit tests + build: run this before pushing | |
+
+The first time only, download the test browser:
+
+```
+npx playwright install chromium
+```
+
+Where things are:
+
+- `src/**/*.test.ts`: unit and component tests, next to the code they test.
+- `src/api/mock-rules.test.ts`: the business rules from the use cases (approve only after the ID check, finding before action, stale rule saves, and so on). If one fails, a rule was broken.
+- `e2e/`: browser tests. `e2e/smoke.spec.ts` opens every page; add a new page to its list.
+- `.github/workflows/ci.yml`: GitHub runs everything on every push. A red cross on the commit means a test failed.
+
+If a browser test fails, open the screenshot and trace in `test-results/`, or run `npx playwright show-trace <path to trace.zip>`.
+
 ## Folders
 
 ```
@@ -30,8 +57,12 @@ src/
   i18n/         English and Arabic texts
   layouts/      Sidebar layout used by every admin page
   router/       Pages and the "admins only" guard
-  stores/       Shared state (login)
+  realtime/     Live updates (Laravel Echo), off until Reverb is set up
+  session/      Inactivity logout
+  stores/       Shared state (login, toasts)
   styles/       Colours and base styles
+  test/         Shared helpers for the tests
+e2e/            Browser tests (Playwright)
 ```
 
 ## Switching to the real API (later)
