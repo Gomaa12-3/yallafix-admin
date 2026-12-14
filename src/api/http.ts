@@ -1,4 +1,5 @@
 import axios, { type AxiosError } from 'axios'
+import { camelizeKeys, snakeKeys } from './caseConvert'
 
 // true = use the test data in src/api/mock (no backend needed). Set VITE_USE_MOCK=false in .env for the real API.
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
@@ -46,6 +47,9 @@ export const http = axios.create({
 http.interceptors.request.use((config) => {
   const token = getToken()
   if (token) config.headers.Authorization = `Bearer ${token}`
+  // Send snake_case to Laravel (body and query string); FormData uploads are sent as built
+  if (config.data && !(config.data instanceof FormData)) config.data = snakeKeys(config.data)
+  if (config.params) config.params = snakeKeys(config.params)
   return config
 })
 
@@ -56,7 +60,11 @@ interface LaravelError {
 }
 
 http.interceptors.response.use(
-  (response) => response,
+  // Laravel answers in snake_case; the app reads camelCase (see docs/admin-api.md)
+  (response) => {
+    response.data = camelizeKeys(response.data)
+    return response
+  },
   (error: AxiosError<LaravelError>) => {
     if (!error.response) {
       return Promise.reject(new ApiError(0, 'network', error.message))
@@ -64,7 +72,9 @@ http.interceptors.response.use(
     const { status, data } = error.response
     const fieldErrors: Record<string, string> = {}
     for (const [field, value] of Object.entries(data?.errors ?? {})) {
-      fieldErrors[field] = Array.isArray(value) ? String(value[0]) : String(value)
+      // "repair_by" -> "repairBy", so forms can match errors to their fields
+      const name = field.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase())
+      fieldErrors[name] = Array.isArray(value) ? String(value[0]) : String(value)
     }
     // Token expired or revoked: the auth store listens for this and sends the admin to login
     if (status === 401) window.dispatchEvent(new CustomEvent('yf:unauthorized'))

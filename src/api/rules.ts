@@ -72,7 +72,7 @@ export interface NewAgreement {
   file: File | null // PDF; size limit is PRM-14, checked by the server
 }
 
-// POST /api/admin/agreements  (multipart form: kind, effectiveFrom, summary, text, file)
+// POST /api/admin/agreements  (multipart form: kind, effective_from, summary, text, file)
 // 422 code "empty_text" when there is neither text nor a file; "past_date" for a past date (UC-A25 A1).
 export async function publishAgreement(input: NewAgreement): Promise<void> {
   if (USE_MOCK) {
@@ -98,7 +98,7 @@ export async function publishAgreement(input: NewAgreement): Promise<void> {
   }
   const form = new FormData()
   form.append('kind', input.kind)
-  form.append('effectiveFrom', input.effectiveFrom)
+  form.append('effective_from', input.effectiveFrom) // FormData is not converted, so use the wire name here
   form.append('summary', input.summary)
   form.append('text', input.text)
   if (input.file) form.append('file', input.file)

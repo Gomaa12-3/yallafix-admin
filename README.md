@@ -67,6 +67,8 @@ e2e/            Browser tests (Playwright)
 
 ## Switching to the real API (later)
 
+**The full contract for the Backend team is in [`docs/admin-api.md`](docs/admin-api.md)**: every endpoint with example requests and answers, error codes, what the server must do, and the activity-log entry for each action. The table below is the short version.
+
 Copy `.env.example` to `.env`, set `VITE_USE_MOCK=false` and `VITE_API_URL` to the Laravel API.
 
 Endpoints this app expects (each one is also written above its function in `src/api/`):

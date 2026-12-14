@@ -66,3 +66,25 @@ describe('token storage', () => {
     expect(getToken()).toBeNull()
   })
 })
+
+describe('field names on the wire', () => {
+  it('sends snake_case and reads camelCase', async () => {
+    let sentBody: unknown
+    let sentParams: unknown
+    http.defaults.adapter = (config) => {
+      sentBody = JSON.parse(config.data as string)
+      sentParams = config.params
+      return Promise.resolve({ data: { request_ref: '#1', no_show: null }, status: 200, statusText: 'OK', headers: {}, config })
+    }
+    const response = await http.post('/x', { repairBy: '2026-12-20' }, { params: { providerId: 'prv-3' } })
+    expect(sentBody).toEqual({ repair_by: '2026-12-20' })
+    expect(sentParams).toEqual({ provider_id: 'prv-3' })
+    expect(response.data).toEqual({ requestRef: '#1', noShow: null })
+  })
+
+  it('field errors use the app names', async () => {
+    failWith(422, { code: 'invalid_date', errors: { repair_by: ['Pick a later date'] } })
+    const error = (await http.post('/x', {}).catch((e: unknown) => e)) as ApiError
+    expect(error.fieldErrors).toEqual({ repairBy: 'Pick a later date' })
+  })
+})
