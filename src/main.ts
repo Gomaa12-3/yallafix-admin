@@ -4,6 +4,7 @@ import App from './App.vue'
 import { router } from './router'
 import { i18n, applyLocale, type AppLocale } from './i18n'
 import { useAuthStore } from './stores/auth'
+import { initTheme } from './theme'
 // Fonts are bundled with the app (no Google link needed): Geist for English,
 // IBM Plex Sans Arabic for Arabic, Geist Mono for numbers
 import '@fontsource-variable/geist'
@@ -23,6 +24,7 @@ app.use(router)
 
 // Set language and direction (RTL for Arabic) before the first screen shows
 applyLocale(i18n.global.locale.value as AppLocale)
+initTheme()
 
 // When the server says the token is no longer valid, log out and go to the login page
 // When admin rights were removed, log out with a clear message (no redirect back: they can't use it)

@@ -41,8 +41,8 @@ const { t } = useI18n()
   width: 100%;
   padding: 12px 12px 12px 16px;
   border-radius: var(--radius);
-  background: var(--text);
-  color: #fff;
+  background: var(--inverse);
+  color: var(--on-inverse);
   box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.4);
   font-size: 14px;
 }
@@ -50,10 +50,11 @@ const { t } = useI18n()
   flex: 1;
 }
 .toast.success :first-child {
-  color: #8fd6a6;
+  color: var(--inverse-ok);
 }
 .toast.error {
-  background: var(--danger);
+  background: var(--danger-solid);
+  color: #ffffff;
 }
 .close {
   display: grid;
@@ -66,7 +67,7 @@ const { t } = useI18n()
   color: inherit;
 }
 .close:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: color-mix(in srgb, currentColor 14%, transparent);
 }
 .toast-enter-active,
 .toast-leave-active {

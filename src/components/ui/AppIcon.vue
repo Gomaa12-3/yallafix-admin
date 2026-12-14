@@ -43,6 +43,9 @@ export type IconName =
   | 'user'
   | 'receipt'
   | 'sort'
+  | 'sun'
+  | 'moon'
+  | 'monitor'
   | 'sortAsc'
   | 'sortDesc'
 
@@ -90,6 +93,9 @@ const paths: Record<IconName, string[]> = {
   user: ['M12 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8', 'M5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2'],
   receipt: ['M6 3h12v18l-3-2-3 2-3-2-3 2z', 'M9 8h6', 'M9 12h6', 'M9 16h3'],
   sort: ['M8 9l4-4 4 4', 'M8 15l4 4 4-4'],
+  sun: ['M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8', 'M12 2v2', 'M12 20v2', 'M4.9 4.9l1.4 1.4', 'M17.7 17.7l1.4 1.4', 'M2 12h2', 'M20 12h2', 'M4.9 19.1l1.4-1.4', 'M17.7 6.3l1.4-1.4'],
+  moon: ['M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'],
+  monitor: ['M3 5h18v11H3z', 'M8 20h8', 'M12 16v4'],
   sortAsc: ['M8 14l4-4 4 4'],
   sortDesc: ['M8 10l4 4 4-4'],
   external: ['M12 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6', 'M11 13l9-9', 'M15 4h5v5'],

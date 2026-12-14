@@ -45,6 +45,12 @@ Where things are:
 
 If a browser test fails, open the screenshot and trace in `test-results/`, or run `npx playwright show-trace <path to trace.zip>`.
 
+## Look and feel
+
+- **Light and dark mode:** the button at the bottom of the menu switches Auto, Light and Dark. Auto follows the device. The choice is kept in this browser.
+- **Colour roles** (in `src/styles/base.css`): brown `--action` for main buttons, blue `--select` for "you are here" and links, status colours only for status, `--hero` for the big brown blocks. Use these, not raw hex, so both themes work. `src/styles/contrast.test.ts` fails if a colour change makes text hard to read.
+- **Quick search:** Ctrl+K (⌘K on Mac) or the Search box at the top of the menu.
+
 ## Folders
 
 ```
@@ -79,6 +85,7 @@ Endpoints this app expects (each one is also written above its function in `src/
 | GET | `/api/admin/me` | the logged-in admin, including `idleTimeoutMinutes` (current PRM-11 value); login returns it too |
 | POST | `/api/admin/logout` | 204 |
 | GET | `/api/admin/dashboard?locale=en` | counts and the "needs your action" list |
+| GET | `/api/admin/search?q=` | quick search (Ctrl+K): up to 5 requests, providers and customers |
 | GET | `/api/admin/nav-counts` | how many items wait in each section (the numbers in the menu) |
 | GET | `/api/admin/applications` | new provider applications |
 | POST | `/api/admin/applications/{id}/id-verification` | `{ result: verified \| refused, note }` (UC-A03) |

@@ -6,11 +6,13 @@ import { useAuthStore } from '@/stores/auth'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 import LanguageSwitch from '@/components/ui/LanguageSwitch.vue'
+import ThemeSwitch from '@/components/ui/ThemeSwitch.vue'
 import ToastStack from '@/components/ui/ToastStack.vue'
 import { navGroups } from './navItems'
 import { useNavCountsStore } from '@/stores/navCounts'
 import { useToastStore } from '@/stores/toast'
 import IdleWarning from './IdleWarning.vue'
+import QuickSearch from './QuickSearch.vue'
 import { useIdleLogout } from '@/session/useIdleLogout'
 
 // Layout for every admin page: sidebar on big screens, slide-in menu on phones.
@@ -64,8 +66,20 @@ onMounted(() => {
 onBeforeUnmount(() => window.clearInterval(countsTimer))
 const countOf = (key: string | undefined) => (key && navCounts.counts ? navCounts.counts[key as keyof typeof navCounts.counts] : 0)
 
+// Ctrl+K (Cmd+K on Mac) opens quick search from anywhere
+const searchOpen = ref(false)
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+function openSearch() {
+  menuOpen.value = false
+  searchOpen.value = true
+}
 function onKey(event: KeyboardEvent) {
   if (event.key === 'Escape') closeMenu()
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    if (searchOpen.value) searchOpen.value = false
+    else openSearch()
+  }
 }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
@@ -96,7 +110,12 @@ async function logout() {
         <AppIcon name="menu" />
       </button>
       <BrandLogo show-admin />
-      <LanguageSwitch />
+      <div class="bar-actions">
+        <button type="button" class="btn btn-ghost icon-btn" :aria-label="t('search.open')" @click="openSearch">
+          <AppIcon name="search" />
+        </button>
+        <LanguageSwitch />
+      </div>
     </header>
 
     <div v-if="menuOpen" class="backdrop" aria-hidden="true" @click="closeMenu" />
@@ -108,6 +127,12 @@ async function logout() {
           <AppIcon name="close" />
         </button>
       </div>
+
+      <button type="button" class="search-btn" :aria-label="t('search.open')" aria-keyshortcuts="Control+K Meta+K" @click="openSearch">
+        <AppIcon name="search" :size="18" />
+        <span class="search-label" aria-hidden="true">{{ t('search.button') }}</span>
+        <kbd aria-hidden="true">{{ isMac ? '⌘' : 'Ctrl' }} K</kbd>
+      </button>
 
       <nav :aria-label="t('nav.mainNav')">
         <div v-for="group in navGroups" :key="group.key" class="group">
@@ -128,8 +153,9 @@ async function logout() {
       </nav>
 
       <div class="sidebar-foot">
-        <div class="desktop-only">
-          <LanguageSwitch />
+        <div class="prefs">
+          <span class="desktop-only"><LanguageSwitch /></span>
+          <ThemeSwitch />
         </div>
         <!-- One compact row, so the whole menu fits on a laptop screen without scrolling -->
         <div class="me">
@@ -147,6 +173,7 @@ async function logout() {
     <main id="main" class="main" tabindex="-1">
       <RouterView />
     </main>
+    <QuickSearch :open="searchOpen" @close="searchOpen = false" />
     <IdleWarning :open="idle.warning.value" :seconds="idle.secondsLeft.value" @stay="idle.stay" @logout="logout" />
   <ToastStack />
   </div>
@@ -159,8 +186,8 @@ async function logout() {
   top: -60px;
   z-index: 100;
   padding: 10px 14px;
-  background: var(--brand-brown);
-  color: #fff;
+  background: var(--action);
+  color: var(--on-action);
   border-radius: var(--radius);
 }
 .skip:focus {
@@ -275,8 +302,8 @@ nav ul {
   text-align: center;
 }
 .nav-link.active .count {
-  background: var(--brand-blue);
-  color: #fff;
+  background: var(--select);
+  color: var(--on-select);
 }
 .nav-link {
   position: relative;
@@ -308,8 +335,8 @@ nav ul {
   transform: scale(0.99);
 }
 .nav-link.active {
-  background: var(--brand-blue-soft);
-  color: var(--info);
+  background: var(--select-soft);
+  color: var(--select);
   font-weight: 650;
 }
 /* Small bar on the reading-start side of the current page */
@@ -321,7 +348,7 @@ nav ul {
   bottom: 10px;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background: var(--brand-blue);
+  background: var(--select);
 }
 [dir='rtl'] .nav-link.active::before {
   border-radius: 3px 0 0 3px;
@@ -362,6 +389,52 @@ nav ul {
 .desktop-only {
   display: none;
 }
+.bar-actions {
+  display: flex;
+  align-items: center;
+}
+.search-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 10px 10px;
+  min-height: 40px;
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 14px;
+  text-align: start;
+  cursor: pointer;
+}
+.search-btn:hover {
+  border-color: var(--text-faint);
+  color: var(--text);
+}
+.search-label {
+  flex: 1;
+}
+/* Phones have no keyboard shortcut to show */
+@media (max-width: 1023px) {
+  .search-btn kbd {
+    display: none;
+  }
+}
+.search-btn kbd {
+  padding: 0 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface-muted);
+  font: 600 11px/1.6 var(--font);
+  color: var(--text-muted);
+}
+.prefs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
 
 .main {
   padding: 16px;
@@ -383,10 +456,10 @@ nav ul {
     transform: none;
     visibility: visible;
     transition: none;
-    width: 250px;
+    width: 264px;
   }
   .main {
-    margin-inline-start: 250px;
+    margin-inline-start: 264px;
     padding: 28px 32px;
     max-width: 1280px;
   }

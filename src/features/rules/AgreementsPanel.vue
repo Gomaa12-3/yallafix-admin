@@ -263,7 +263,7 @@ async function confirm(summary: string) {
   border: 0;
   background: none;
   padding: 0;
-  color: var(--brand-blue);
+  color: var(--select);
   font-size: 13px;
   font-weight: 600;
   text-decoration: underline;

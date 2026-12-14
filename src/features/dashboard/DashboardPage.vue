@@ -225,8 +225,8 @@ h2 {
   font-weight: 600;
   padding: 1px 9px;
   border-radius: 999px;
-  background: var(--brand-brown);
-  color: #fff;
+  background: var(--action);
+  color: var(--on-action);
 }
 
 .skeleton-list {
@@ -323,7 +323,7 @@ h2 {
   border-radius: var(--radius);
 }
 a.role:hover .r-val {
-  color: var(--brand-blue);
+  color: var(--select);
 }
 .r-label {
   font-size: 12px;

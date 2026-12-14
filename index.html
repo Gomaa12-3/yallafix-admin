@@ -5,6 +5,14 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>yallaFix Admin</title>
+    <!-- Apply the saved light/dark choice before the page is drawn (no white flash). Same logic as src/theme.ts -->
+    <script>
+      try {
+        var saved = localStorage.getItem('yf-admin-theme')
+        var dark = saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="app"></div>

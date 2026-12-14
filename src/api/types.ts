@@ -39,6 +39,13 @@ export interface DashboardCounts {
   awaitingProof: number // completed requests without a proof-of-work record
 }
 
+// Quick search (Ctrl+K): a few matches of each kind, best first
+export interface SearchResults {
+  requests: { id: string; ref: string; category: string; customerName: string; providerName: string; status: RequestStatus }[]
+  providers: { id: string; name: string; city: string; status: ProviderStatus }[]
+  customers: { id: string; name: string; city: string; status: CustomerStatus }[]
+}
+
 // How many items wait for an admin in each section: the numbers in the menu
 export interface NavCounts {
   applications: number // providers and new services to review

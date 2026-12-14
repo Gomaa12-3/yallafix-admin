@@ -481,7 +481,7 @@ async function confirm(reason: string) {
 .link-btn {
   border: 0;
   background: none;
-  color: var(--brand-blue);
+  color: var(--select);
   font-weight: 700;
   text-decoration: underline;
   padding: 0;
@@ -490,7 +490,7 @@ async function confirm(reason: string) {
   cursor: pointer;
   font-weight: 600;
   font-size: 14px;
-  color: var(--brand-blue);
+  color: var(--select);
   width: fit-content;
   margin-bottom: 10px;
 }
@@ -512,7 +512,7 @@ async function confirm(reason: string) {
 }
 .bubble.provider {
   justify-self: end;
-  background: var(--brand-blue-soft);
+  background: var(--select-soft);
 }
 .bubble.system {
   justify-self: center;

@@ -32,11 +32,11 @@ input {
   width: 100%;
   min-height: 44px;
   padding-inline: 40px 12px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius);
   background: var(--surface);
 }
 input:focus-visible {
-  border-color: var(--brand-blue);
+  border-color: var(--select);
 }
 </style>

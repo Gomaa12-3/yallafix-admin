@@ -434,7 +434,7 @@ h1 {
 }
 .bubble.provider {
   justify-self: end;
-  background: var(--brand-blue-soft);
+  background: var(--select-soft);
 }
 .bubble.system {
   justify-self: center;

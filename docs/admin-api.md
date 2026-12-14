@@ -148,6 +148,22 @@ The numbers next to the menu items: how many things wait for an admin in each se
 | `unpaid_fees` | Open unpaid fee cases |
 | `cancellations` | In-progress cancellations waiting for a charge |
 
+### GET `/admin/search?q=1042`
+
+Quick search (Ctrl+K). `q` has at least 2 characters. Return at most **5 of each kind**, best match first:
+
+```json
+{
+  "requests": [{ "id": "r-1042", "ref": "#1042", "category": "Carpentry", "customer_name": "Ayman Lotfy", "provider_name": "Nour El-Din Hamdy", "status": "inProgress" }],
+  "providers": [{ "id": "prv-12", "name": "Mona Khaled", "city": "Cairo", "status": "active" }],
+  "customers": [{ "id": "cus-9", "name": "Sherif Kamal", "city": "Giza", "status": "active" }]
+}
+```
+
+- Requests match the number (with or without `#`), the customer, the provider and the category. An exact request number comes first.
+- Providers match the name, city or category. Customers match the name or city.
+- The app searches its own page list itself; it only asks the server for records.
+
 ### Live updates (Laravel Echo + Reverb)
 
 - Private channel `admin.dashboard`, authorised at `/api/broadcasting/auth` with the admin's token. Only admins may join.

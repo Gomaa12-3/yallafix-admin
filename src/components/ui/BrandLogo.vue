@@ -24,10 +24,10 @@ const { t } = useI18n()
   letter-spacing: -0.5px;
 }
 .yalla {
-  color: var(--brand-brown);
+  color: var(--action);
 }
 .fix {
-  color: var(--brand-blue);
+  color: var(--select);
 }
 .inverse .yalla {
   color: #fff;
@@ -44,7 +44,7 @@ const { t } = useI18n()
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--brand-blue-soft);
+  background: var(--select-soft);
   color: var(--info);
 }
 </style>

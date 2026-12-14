@@ -74,11 +74,11 @@ const fieldName = (key: string) => (key === 'value' ? '' : `${t(`rules.fields.${
   border-radius: var(--radius);
 }
 .versions li.current {
-  border-color: var(--brand-brown);
-  box-shadow: inset 3px 0 0 var(--brand-brown);
+  border-color: var(--action);
+  box-shadow: inset 3px 0 0 var(--action);
 }
 [dir='rtl'] .versions li.current {
-  box-shadow: inset -3px 0 0 var(--brand-brown);
+  box-shadow: inset -3px 0 0 var(--action);
 }
 .top {
   display: flex;

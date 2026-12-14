@@ -228,7 +228,7 @@ const endedTone = (status: RequestStatus) => (status === 'cancelled' ? 'danger' 
 .toggle input {
   width: 18px;
   height: 18px;
-  accent-color: var(--brand-brown);
+  accent-color: var(--action);
 }
 
 /* Columns side by side; on narrow screens they scroll sideways */

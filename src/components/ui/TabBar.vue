@@ -75,7 +75,7 @@ function onKey(event: KeyboardEvent) {
   bottom: -1px;
   height: 2px;
   border-radius: 2px;
-  background: var(--brand-brown);
+  background: var(--select);
 }
 .count {
   font-size: 12px;
@@ -85,7 +85,7 @@ function onKey(event: KeyboardEvent) {
   color: var(--text-muted);
 }
 .tab.active .count {
-  background: var(--brand-brown);
-  color: #fff;
+  background: var(--select);
+  color: var(--on-select);
 }
 </style>

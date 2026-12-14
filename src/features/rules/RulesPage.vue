@@ -293,11 +293,11 @@ async function confirmSave(reason: string) {
   border-top: 1px solid var(--border);
 }
 .rule.changed {
-  background: #fbf8f1;
-  box-shadow: inset 3px 0 0 var(--brand-brown);
+  background: var(--highlight-bg);
+  box-shadow: inset 3px 0 0 var(--action);
 }
 [dir='rtl'] .rule.changed {
-  box-shadow: inset -3px 0 0 var(--brand-brown);
+  box-shadow: inset -3px 0 0 var(--action);
 }
 @media (min-width: 900px) {
   .rule {
@@ -325,8 +325,8 @@ async function confirmSave(reason: string) {
   font-size: 11px;
   padding: 1px 8px;
   border-radius: 999px;
-  background: var(--brand-brown);
-  color: #fff;
+  background: var(--action);
+  color: var(--on-action);
 }
 .proposed-tag {
   font-size: 11px;
@@ -390,13 +390,13 @@ async function confirmSave(reason: string) {
   gap: 12px;
   padding: 12px 16px;
   border-radius: var(--radius-lg);
-  background: var(--text);
-  color: #fff;
+  background: var(--inverse);
+  color: var(--on-inverse);
   box-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.45);
 }
-@media (min-width: 960px) {
+@media (min-width: 1024px) {
   .save-bar {
-    inset-inline-start: calc(250px + 32px);
+    inset-inline-start: calc(264px + 32px);
     inset-inline-end: 32px;
     max-width: 1216px;
   }
@@ -410,13 +410,13 @@ async function confirmSave(reason: string) {
 }
 .save-actions .btn:not(.btn-primary) {
   background: transparent;
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.35);
+  color: var(--on-inverse);
+  border-color: color-mix(in srgb, var(--on-inverse) 35%, transparent);
 }
 .save-actions .btn-primary {
-  background: #fff;
-  color: var(--text);
-  border-color: #fff;
+  background: var(--on-inverse);
+  color: var(--inverse);
+  border-color: var(--on-inverse);
 }
 .bar-enter-active,
 .bar-leave-active {
@@ -433,7 +433,7 @@ async function confirmSave(reason: string) {
   border: 0;
   background: none;
   padding: 0;
-  color: var(--brand-blue);
+  color: var(--select);
   font-size: inherit;
   font-weight: 600;
   text-decoration: underline;

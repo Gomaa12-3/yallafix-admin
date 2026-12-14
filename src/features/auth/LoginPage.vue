@@ -240,8 +240,8 @@ form {
 .spinner {
   width: 16px;
   height: 16px;
-  border: 2px solid rgba(255, 255, 255, 0.4);
-  border-top-color: #fff;
+  border: 2px solid color-mix(in srgb, currentColor 40%, transparent);
+  border-top-color: currentColor;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -297,8 +297,8 @@ form {
     flex-direction: column;
     justify-content: space-between;
     padding: 40px 48px;
-    background: var(--brand-brown);
-    color: #fff;
+    background: var(--hero);
+    color: var(--on-hero);
   }
   .mobile-brand {
     visibility: hidden;

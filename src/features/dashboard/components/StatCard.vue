@@ -58,9 +58,9 @@ const formatted = computed(() => new Intl.NumberFormat(locale.value === 'ar' ? '
 .size-hero {
   grid-column: 1 / -1;
   padding: 20px;
-  background: var(--brand-brown);
-  border-color: var(--brand-brown);
-  color: #fff;
+  background: var(--hero);
+  border-color: var(--hero);
+  color: var(--on-hero);
 }
 .size-hero .label {
   color: rgba(255, 255, 255, 0.78);
@@ -70,8 +70,8 @@ const formatted = computed(() => new Intl.NumberFormat(locale.value === 'ar' ? '
   font-size: 44px;
 }
 .size-hero.link:hover {
-  border-color: var(--brand-brown-hover);
-  background: var(--brand-brown-hover);
+  border-color: var(--hero-hover);
+  background: var(--hero-hover);
 }
 .tone-warning .value {
   color: var(--warning);

@@ -229,7 +229,7 @@ async function confirmDelete() {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: var(--brand-blue-soft);
+  background: var(--select-soft);
   color: var(--info);
 }
 .cat-names h2 {
@@ -303,12 +303,13 @@ async function confirmDelete() {
   background: var(--surface-muted);
 }
 .icon-choice.picked {
-  border: 2px solid var(--brand-brown);
-  color: var(--brand-brown);
+  border: 2px solid var(--action);
+  color: var(--action);
   background: var(--surface-muted);
 }
 .icon-choice:has(:focus-visible) {
-  box-shadow: var(--focus);
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 .narrow {
   max-width: 260px;

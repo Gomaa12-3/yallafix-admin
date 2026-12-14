@@ -1,13 +1,35 @@
 /* yallaFix admin: shared colours, spacing and base styles.
-   Colours come from the yallaFix logo: brown for main actions, blue for "you are here" and links.
+   Colour roles (use these, not raw hex, so light and dark mode both work):
+   - action:  main buttons and the one thing to do (logo brown)
+   - select:  "you are here", selected tabs and rows, links (logo blue)
+   - status:  danger / warning / success / info, only for the state of something
+   - hero:    the big brown blocks (dashboard headline, login panel), white text on top
+   - inverse: dark pop-ups on a light page (toasts, the save bar), and the other way round in dark mode
    Layout uses "inline-start / inline-end" so it flips by itself in Arabic (RTL). */
 
 :root {
-  /* Brand */
-  --brand-brown: #3e2416;
-  --brand-brown-hover: #563322;
-  --brand-blue: #3f6b90;
-  --brand-blue-soft: #e9f0f6;
+  color-scheme: light;
+
+  /* Brand roles */
+  --action: #3e2416;
+  --action-hover: #563322;
+  --on-action: #ffffff;
+  --select: #3f6b90;
+  --select-soft: #e9f0f6;
+  --on-select: #ffffff;
+  --hero: #3e2416;
+  --hero-hover: #563322;
+  --on-hero: #ffffff;
+  --inverse: #231f1b;
+  --on-inverse: #ffffff;
+  --inverse-ok: #8fd6a6;
+  --highlight-bg: #fbf8f1;
+
+  /* Older names, kept so nothing breaks */
+  --brand-brown: var(--action);
+  --brand-brown-hover: var(--action-hover);
+  --brand-blue: var(--select);
+  --brand-blue-soft: var(--select-soft);
 
   /* One warm grey family for everything else */
   --page: #f7f6f3;
@@ -16,14 +38,16 @@
   --surface-hover: #ebe8e2;
   --border: #e6e2db;
   --border-strong: #d2ccc2;
+  --control-border: #8f877c; /* edges of inputs: 3:1 against the page (WCAG 1.4.11) */
 
   --text: #231f1b;
   --text-muted: #5f5a53;
-  --text-faint: #7a746b;
+  --text-faint: #6f695f;
 
   /* Status colours (text colours pass 4.5:1 on their backgrounds) */
   --danger: #b42318;
   --danger-bg: #fdeceb;
+  --danger-solid: #b42318;
   --warning: #8a5300;
   --warning-bg: #fcf1de;
   --success: #1f7a3d;
@@ -31,11 +55,17 @@
   --info: #2f5d82;
   --info-bg: #e9f0f6;
 
+  /* Charts */
+  --chart-1: #2f74b5;
+  --chart-2: #d0682a;
+  --chart-grid: #ece9e3;
+  --chart-tooltip: #231f1b;
+
   /* Shape and depth */
   --radius: 10px;
   --radius-lg: 16px;
   --shadow-soft: 0 1px 2px rgba(62, 36, 22, 0.04), 0 12px 32px -16px rgba(62, 36, 22, 0.12);
-  --focus: 0 0 0 3px rgba(63, 107, 144, 0.35);
+  --focus-ring: #2f5d82;
 
   /* Motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -56,6 +86,56 @@
 /* Arabic text reads better in its own font first */
 :root[lang='ar'] {
   --font: 'IBM Plex Sans Arabic', 'Geist Variable', system-ui, sans-serif;
+}
+
+/* Dark mode: same roles, values chosen for a dark page.
+   Set by src/theme.ts as data-theme="dark" (from the admin's choice, or the device setting on Auto). */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --action: #e8cdb3;
+  --action-hover: #f3dfcc;
+  --on-action: #21160f;
+  --select: #8db7da;
+  --select-soft: #1d2b37;
+  --on-select: #0f1a24;
+  --hero: #3a2417;
+  --hero-hover: #4a2f1f;
+  --on-hero: #ffffff;
+  --inverse: #f2ede7;
+  --on-inverse: #1a1512;
+  --inverse-ok: #1f7a3d;
+  --highlight-bg: #2a231c;
+
+  --page: #141210;
+  --surface: #1d1a17;
+  --surface-muted: #28231f;
+  --surface-hover: #312b26;
+  --border: #342d28;
+  --border-strong: #4b423a;
+  --control-border: #7a7166;
+
+  --text: #f2ede7;
+  --text-muted: #c1b8ad;
+  --text-faint: #a39a8f;
+
+  --danger: #f4978e;
+  --danger-bg: #3a1c19;
+  --danger-solid: #b42318;
+  --warning: #f0b860;
+  --warning-bg: #352812;
+  --success: #82d39f;
+  --success-bg: #14301e;
+  --info: #95bde0;
+  --info-bg: #1b2833;
+
+  --chart-1: #5591d6; /* dark pair checked with the palette validator on #1d1a17 */
+  --chart-2: #d87436;
+  --chart-grid: #2e2924;
+  --chart-tooltip: #000000;
+
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -16px rgba(0, 0, 0, 0.6);
+  --focus-ring: #a7cbe9;
 }
 
 *,
@@ -83,7 +163,7 @@ h3 {
 }
 
 a {
-  color: var(--brand-blue);
+  color: var(--select);
 }
 
 button,
@@ -100,9 +180,10 @@ a {
   cursor: pointer;
 }
 
+/* Keyboard focus: a solid 2px ring with a gap, visible on every background in both themes */
 :focus-visible {
-  outline: none;
-  box-shadow: var(--focus);
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 /* Numbers line up neatly in columns */
@@ -146,13 +227,13 @@ a {
   cursor: not-allowed;
 }
 .btn-primary {
-  background: var(--brand-brown);
-  border-color: var(--brand-brown);
-  color: #fff;
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--on-action);
 }
 .btn-primary:hover {
-  background: var(--brand-brown-hover);
-  border-color: var(--brand-brown-hover);
+  background: var(--action-hover);
+  border-color: var(--action-hover);
 }
 .btn-ghost {
   border-color: transparent;
@@ -171,7 +252,7 @@ a {
 .field input {
   min-height: 46px;
   padding: 0 14px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius);
   background: var(--surface);
   transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
@@ -180,7 +261,7 @@ a {
   border-color: var(--text-faint);
 }
 .field input:focus-visible {
-  border-color: var(--brand-blue);
+  border-color: var(--select);
 }
 .field input[aria-invalid='true'] {
   border-color: var(--danger);
@@ -279,7 +360,7 @@ a {
 select.select {
   width: 100%;
   padding: 10px 14px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius);
   background: var(--surface);
   resize: vertical;
@@ -316,7 +397,7 @@ select.select {
   width: 18px;
   height: 18px;
   margin: 2px 0 0;
-  accent-color: var(--brand-brown);
+  accent-color: var(--action);
   flex-shrink: 0;
 }
 .choice small {
@@ -365,7 +446,7 @@ select.select {
   background: var(--surface-muted);
 }
 .list-item.selected {
-  background: var(--brand-blue-soft);
+  background: var(--select-soft);
 }
 .list-item .main {
   display: grid;
@@ -400,7 +481,7 @@ select.select {
   height: 38px;
   border-radius: 50%;
   background: var(--surface-muted);
-  color: var(--brand-brown);
+  color: var(--action);
   font-weight: 700;
   font-size: 14px;
   flex-shrink: 0;
@@ -529,7 +610,7 @@ select.select {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--brand-blue);
+  background: var(--select);
 }
 .timeline li::after {
   content: '';
@@ -600,7 +681,7 @@ select.select {
   outline: none;
 }
 .data-table tr:has(.row-link:focus-visible) {
-  outline: 2px solid var(--brand-blue);
+  outline: 2px solid var(--select);
   outline-offset: -2px;
 }
 .data-table .who-cell {

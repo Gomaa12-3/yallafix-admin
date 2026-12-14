@@ -11,7 +11,8 @@ import { localDateInput } from '@/utils/dates'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import ChartCanvas from './ChartCanvas.vue'
-import { baseOptions, SERIES_1, SERIES_2 } from './chartTheme'
+import { baseOptions, chartColors } from './chartTheme'
+import { resolvedTheme } from '@/theme'
 
 // Analytics (UC-A21): pick a period and a category, read the trends.
 // Every number comes from the server; the page only draws it.
@@ -49,6 +50,11 @@ watch([period, categoryId], () => {
 
 const d = computed(() => analytics.data.value)
 const rtl = computed(() => locale.value === 'ar')
+// Charts are drawn again when the theme changes, so their colours follow it
+const colors = computed(() => {
+  void resolvedTheme.value
+  return chartColors()
+})
 const intlTag = computed(() => (locale.value === 'ar' ? 'ar-EG' : 'en-GB'))
 const short = (iso: string) => new Intl.DateTimeFormat(intlTag.value, { day: 'numeric', month: 'short' }).format(new Date(iso))
 const isEmpty = computed(() => !!d.value && d.value.totals.requests === 0)
@@ -64,8 +70,8 @@ const lineConfig = computed<ChartConfiguration | null>(() => {
     data: {
       labels: d.value.daily.map((p) => short(p.date)),
       datasets: [
-        { label: t('analytics.series.requests'), data: d.value.daily.map((p) => p.requests), borderColor: SERIES_1, backgroundColor: SERIES_1, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: 0.3 },
-        { label: t('analytics.series.completed'), data: d.value.daily.map((p) => p.completed), borderColor: SERIES_2, backgroundColor: SERIES_2, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: 0.3 },
+        { label: t('analytics.series.requests'), data: d.value.daily.map((p) => p.requests), borderColor: colors.value.series1, backgroundColor: colors.value.series1, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: 0.3 },
+        { label: t('analytics.series.completed'), data: d.value.daily.map((p) => p.completed), borderColor: colors.value.series2, backgroundColor: colors.value.series2, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: 0.3 },
       ],
     },
     options,
@@ -83,7 +89,7 @@ function horizontalBars(labels: string[], values: number[]): ChartConfiguration 
   } as typeof options.scales
   return {
     type: 'bar',
-    data: { labels, datasets: [{ data: values, backgroundColor: SERIES_1, borderRadius: 4, borderSkipped: 'start', barThickness: 18 }] },
+    data: { labels, datasets: [{ data: values, backgroundColor: colors.value.series1, borderRadius: 4, borderSkipped: 'start', barThickness: 18 }] },
     options: { ...options, indexAxis: 'y', interaction: { mode: 'nearest', axis: 'y', intersect: false } },
   } as ChartConfiguration
 }
@@ -135,8 +141,8 @@ const proof = computed(() => {
   const rows = keys.map((k) => ({ label: t(`analytics.proof.${k}`), value: d.value!.proofOfWork[k] }))
   return { rows, config: horizontalBars(rows.map((r) => r.label), rows.map((r) => r.value)) }
 })
-const deposits = computed(() => (d.value ? weeklyBars(d.value.moneyByWeek.map((w) => w.deposits), SERIES_1, t('analytics.series.deposits')) : null))
-const fees = computed(() => (d.value ? weeklyBars(d.value.moneyByWeek.map((w) => w.fees), SERIES_2, t('analytics.series.fees')) : null))
+const deposits = computed(() => (d.value ? weeklyBars(d.value.moneyByWeek.map((w) => w.deposits), colors.value.series1, t('analytics.series.deposits')) : null))
+const fees = computed(() => (d.value ? weeklyBars(d.value.moneyByWeek.map((w) => w.fees), colors.value.series2, t('analytics.series.fees')) : null))
 
 // Text summary for screen readers
 const summarize = (title: string, rows: { label: string; value: number }[]) => t('analytics.chartSummary', { title, values: rows.map((r) => `${r.label} ${number(r.value)}`).join(', ') })
@@ -418,7 +424,7 @@ const summarize = (title: string, rows: { label: string; value: number }[]) => t
 details summary {
   font-size: 13px;
   font-weight: 600;
-  color: var(--brand-blue);
+  color: var(--select);
   cursor: pointer;
   width: fit-content;
 }
@@ -467,7 +473,7 @@ details summary {
   display: block;
   block-size: 100%;
   border-radius: 999px;
-  background: #2f74b5;
+  background: var(--chart-1);
 }
 .field-error {
   margin: -4px 0 0;
