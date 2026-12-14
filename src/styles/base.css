@@ -548,3 +548,70 @@ select.select {
   font-size: 12px;
   color: var(--text-muted);
 }
+
+/* ---------- Data tables (Providers, Customers on big screens) ---------- */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.data-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 10px 18px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: start;
+  white-space: nowrap;
+}
+.data-table th.end,
+.data-table td.end {
+  text-align: end;
+}
+.data-table tbody tr {
+  position: relative; /* the name link stretches over the whole row */
+  transition: background-color var(--dur-fast) ease;
+}
+.data-table tbody tr + tr td {
+  border-top: 1px solid var(--border);
+}
+.data-table tbody tr:hover {
+  background: var(--surface-muted);
+}
+.data-table td {
+  padding: 12px 18px;
+  vertical-align: middle;
+}
+.data-table .row-link {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.data-table .row-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.data-table .row-link:focus-visible {
+  outline: none;
+}
+.data-table tr:has(.row-link:focus-visible) {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: -2px;
+}
+.data-table .who-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.data-table .sub {
+  display: block;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 400;
+}

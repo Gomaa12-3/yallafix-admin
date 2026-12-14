@@ -130,6 +130,24 @@ Returns the same `user` object. Used when the app opens with a saved token.
 - `status` is one of `urgent` (safety reports), `open`, `pendingReview`, `flagged`, `toRecord`, `waiting`.
 - `title` is already in the admin's language (`Accept-Language`).
 
+### GET `/admin/nav-counts`
+
+The numbers next to the menu items: how many things wait for an admin in each section. The app asks on every page change, every minute, and after each decision, so keep it cheap (counts only).
+
+```json
+{ "applications": 5, "requests": 1, "reports": 4, "disputes": 2, "reviews": 3, "unpaid_fees": 1, "cancellations": 1 }
+```
+
+| Field | Counts |
+| --- | --- |
+| `applications` | Provider applications and new services waiting for review |
+| `requests` | Completed requests without a proof-of-work record |
+| `reports` | Reports under review plus open fault claims |
+| `disputes` | Open customer-not-here appeals plus open warranty refusals |
+| `reviews` | Flagged and new reviews |
+| `unpaid_fees` | Open unpaid fee cases |
+| `cancellations` | In-progress cancellations waiting for a charge |
+
 ### Live updates (Laravel Echo + Reverb)
 
 - Private channel `admin.dashboard`, authorised at `/api/broadcasting/auth` with the admin's token. Only admins may join.
@@ -176,9 +194,11 @@ A service that an approved provider adds later is reviewed here. The decision bo
 
 ## 5. Providers (UC-A08 to UC-A10)
 
-### GET `/admin/providers?status=active&search=&cursor=`
+### GET `/admin/providers?status=active&search=&sort=name&dir=asc&cursor=`
 
 Paged list (section 1.2). `status` can be `active`, `suspended`, `removed`, or left out for all. `search` matches name, city or category. `counts` has the number of providers in each status.
+
+`sort` is `name`, `rating`, `jobs` or `warnings`, and `dir` is `asc` or `desc` (default `name`, `asc`). Sort on the server, so the order is right across every page and not only the loaded one; break ties by name.
 
 Each item: `id, name, city, categories[], status, rating, completed_jobs, warnings, warning_limit` (`warning_limit` is PRM-06).
 
@@ -212,9 +232,9 @@ The list item plus:
 
 ## 6. Customers (OI-19)
 
-### GET `/admin/customers?status=suspended&search=&cursor=`
+### GET `/admin/customers?status=suspended&search=&sort=balance&dir=desc&cursor=`
 
-Paged list. Sorted by the server: most money owed first, then most warnings, then name. Each item: `id, name, city, status, warnings, warning_limit, outstanding_balance, requests_count`.
+Paged list. `sort` is `balance`, `name`, `requests` or `warnings`, and `dir` is `asc` or `desc`. The default is `balance`, `desc`: most money owed first. Break ties by most warnings, then name. Each item: `id, name, city, status, warnings, warning_limit, outstanding_balance, requests_count`.
 
 ### GET `/admin/customers/{id}`
 

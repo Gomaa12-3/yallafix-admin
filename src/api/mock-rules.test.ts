@@ -89,11 +89,11 @@ describe('business rules (UC-A22)', () => {
 
 describe('customers', () => {
   it('lists money owed first and pages 20 at a time', async () => {
-    const first = await listCustomers({ status: 'all', search: '' }, null)
+    const first = await listCustomers({ status: 'all', search: '', sort: 'balance', dir: 'desc' }, null)
     expect(first.items).toHaveLength(20)
     expect(first.items[0]!.outstandingBalance).toBeGreaterThan(0)
     expect(first.nextCursor).not.toBeNull()
-    const second = await listCustomers({ status: 'all', search: '' }, first.nextCursor)
+    const second = await listCustomers({ status: 'all', search: '', sort: 'balance', dir: 'desc' }, first.nextCursor)
     const ids = new Set([...first.items, ...second.items].map((c) => c.id))
     expect(ids.size).toBe(first.items.length + second.items.length)
     expect(first.counts.suspended).toBe(2)
@@ -102,14 +102,36 @@ describe('customers', () => {
   it('only a suspended customer can be reinstated', async () => {
     await rejects(reinstateCustomer('cus-9', 'x'), 409, 'not_suspended')
     await reinstateCustomer('cus-14', 'Paid everything')
-    const page = await listCustomers({ status: 'suspended', search: '' }, null)
+    const page = await listCustomers({ status: 'suspended', search: '', sort: 'balance', dir: 'desc' }, null)
     expect(page.items.map((c) => c.id)).not.toContain('cus-14')
+  })
+})
+
+describe('sorting long lists on the server', () => {
+  it('sorts providers by any column, both ways, across all pages', async () => {
+    const byRating = await listProviders({ status: 'all', search: '', sort: 'rating', dir: 'desc' }, null)
+    const ratings = byRating.items.map((p) => p.rating)
+    expect(ratings).toEqual([...ratings].sort((a, b) => b - a))
+    const byName = await listProviders({ status: 'all', search: '', sort: 'name', dir: 'asc' }, null)
+    const names = byName.items.map((p) => p.name)
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)))
+  })
+
+  it('sorts customers by requests, lowest first', async () => {
+    const all: number[] = []
+    let cursor: string | null = null
+    do {
+      const page = await listCustomers({ status: 'all', search: '', sort: 'requests', dir: 'asc' }, cursor)
+      all.push(...page.items.map((c) => c.requestsCount))
+      cursor = page.nextCursor
+    } while (cursor)
+    expect(all).toEqual([...all].sort((a, b) => a - b))
   })
 })
 
 describe('providers and requests filters', () => {
   it('filters providers by status and search', async () => {
-    const page = await listProviders({ status: 'active', search: 'salma' }, null)
+    const page = await listProviders({ status: 'active', search: 'salma', sort: 'name', dir: 'asc' }, null)
     expect(page.items.map((p) => p.name)).toEqual(['Salma Tarek'])
     expect(page.counts).toMatchObject({ active: 5, suspended: 1, removed: 1 })
   })

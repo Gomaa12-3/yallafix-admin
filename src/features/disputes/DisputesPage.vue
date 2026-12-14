@@ -6,6 +6,7 @@ import { listDisputes } from '@/api/disputes'
 import type { Dispute } from '@/api/types'
 import { useAsync } from '@/composables/useAsync'
 import { useFormat } from '@/composables/useFormat'
+import { useAutoSelect } from '@/composables/useAutoSelect'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import TabBar from '@/components/ui/TabBar.vue'
 import SplitView from '@/components/ui/SplitView.vue'
@@ -46,6 +47,7 @@ const visible = computed(() => {
   return [...list].sort((a, b) => (tab.value === 'closed' ? startedAt(b).localeCompare(startedAt(a)) : startedAt(a).localeCompare(startedAt(b))))
 })
 const selected = computed(() => all.value.find((d) => d.id === selectedId.value) ?? null)
+useAutoSelect(computed(() => visible.value.map((d) => d.id)), selectedId, select)
 const openCount = (kind: Dispute['kind']) => (disputes.data.value ? all.value.filter((d) => d.kind === kind && isOpen(d)).length : undefined)
 const tabs = computed(() => [
   { value: 'noShow' as const, label: t('disputes.tabNoShow'), count: openCount('noShow') },

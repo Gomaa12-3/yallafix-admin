@@ -42,6 +42,9 @@ export type IconName =
   | 'tool'
   | 'user'
   | 'receipt'
+  | 'sort'
+  | 'sortAsc'
+  | 'sortDesc'
 
 defineProps<{ name: IconName; size?: number }>()
 
@@ -52,7 +55,8 @@ const paths: Record<IconName, string[]> = {
   clipboard: ['M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2', 'M9 3h6v4H9z', 'M9 12h6', 'M9 16h6'],
   flag: ['M5 21V4', 'M5 4h11l-2 4 2 4H5'],
   cash: ['M3 7h18v10H3z', 'M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0', 'M6 10v4', 'M18 10v4'],
-  category: ['M4 4h6v6H4z', 'M14 4h6v6h-6z', 'M4 14h6v6H4z', 'M17 14a3 3 0 1 0 0 6a3 3 0 1 0 0-6'],
+  // A price tag, so Categories doesn't look like Dashboard
+  category: ['M3 12V4.5A1.5 1.5 0 0 1 4.5 3H12l9 9-9 9z', 'M7.5 7.5h.01'],
   star: ['M12 17.75l-6.17 3.24 1.18-6.87-5-4.86 6.9-1L12 2l3.09 6.26 6.9 1-5 4.86 1.18 6.87z'],
   chart: ['M3 3v18h18', 'M7 15v2', 'M11 11v6', 'M15 8v9', 'M19 5v12'],
   settings: ['M12 15a3 3 0 1 0 0-6a3 3 0 1 0 0 6', 'M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.8-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.8H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.8-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.8 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.8H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1.1z'],
@@ -85,6 +89,9 @@ const paths: Record<IconName, string[]> = {
   tool: ['M7 10h3V7L6.5 3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1-3 3l-6-6a6 6 0 0 1-8-8z'],
   user: ['M12 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8', 'M5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2'],
   receipt: ['M6 3h12v18l-3-2-3 2-3-2-3 2z', 'M9 8h6', 'M9 12h6', 'M9 16h3'],
+  sort: ['M8 9l4-4 4 4', 'M8 15l4 4 4-4'],
+  sortAsc: ['M8 14l4-4 4 4'],
+  sortDesc: ['M8 10l4 4 4-4'],
   external: ['M12 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6', 'M11 13l9-9', 'M15 4h5v5'],
 }
 </script>

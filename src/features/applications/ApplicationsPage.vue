@@ -7,6 +7,7 @@ import type { ChangeItem } from '@/api/types'
 import { ApiError } from '@/api/http'
 import { useAsync } from '@/composables/useAsync'
 import { useFormat } from '@/composables/useFormat'
+import { useAutoSelect } from '@/composables/useAutoSelect'
 import { useToastStore } from '@/stores/toast'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import TabBar from '@/components/ui/TabBar.vue'
@@ -55,6 +56,7 @@ const selectedApp = computed(() => (tab.value === 'providers' ? (apps.data.value
 const selectedService = computed(() => (tab.value === 'services' ? (services.data.value ?? []).find((s) => s.id === selectedId.value) ?? null : null))
 const current = computed(() => (tab.value === 'providers' ? apps : services))
 const visibleCount = computed(() => (tab.value === 'providers' ? appList.value.length : serviceList.value.length))
+useAutoSelect(computed(() => (tab.value === 'providers' ? appList.value : serviceList.value).map((item) => item.id)), selectedId, select)
 
 const tabs = computed(() => [
   { value: 'providers' as const, label: t('applications.tabProviders'), count: apps.data.value?.length },

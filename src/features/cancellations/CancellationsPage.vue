@@ -7,6 +7,7 @@ import type { CancellationChargeStatus } from '@/api/types'
 import { ApiError } from '@/api/http'
 import { useAsync } from '@/composables/useAsync'
 import { useFormat } from '@/composables/useFormat'
+import { useAutoSelect } from '@/composables/useAutoSelect'
 import { useToastStore } from '@/stores/toast'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import TabBar from '@/components/ui/TabBar.vue'
@@ -45,6 +46,7 @@ const visible = computed(() =>
   all.value.filter((c) => (tab.value === 'waiting') === isWaiting(c.status)).sort((a, b) => (tab.value === 'waiting' ? a.cancelledAt.localeCompare(b.cancelledAt) : b.cancelledAt.localeCompare(a.cancelledAt))),
 )
 const selected = computed(() => all.value.find((c) => c.id === selectedId.value) ?? null)
+useAutoSelect(computed(() => visible.value.map((c) => c.id)), selectedId, select)
 const tabs = computed(() => [
   { value: 'waiting' as const, label: t('cancellations.tabWaiting'), count: cases.data.value ? all.value.filter((c) => isWaiting(c.status)).length : undefined },
   { value: 'done' as const, label: t('cancellations.tabDone') },

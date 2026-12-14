@@ -26,6 +26,8 @@ export default {
     rules: 'Business rules',
     activity: 'Activity log',
     disputes: 'Disputes',
+    groups: { overview: 'Overview', people: 'People', work: 'Requests and cases', money: 'Money', settings: 'Settings' },
+    waiting: '{n} waiting | {n} waiting | {n} waiting',
     logout: 'Log out',
   },
   login: {
@@ -593,6 +595,15 @@ export default {
     leaveBody: 'Your unsaved changes will be lost.',
     keepEditing: 'Keep editing',
     leave: 'Leave',
+  },
+  table: {
+    name: 'Name',
+    status: 'Status',
+    requests: 'Requests',
+    owes: 'Owes',
+    sortBy: ', sort by this column',
+    sortedAsc: ', sorted lowest first',
+    sortedDesc: ', sorted highest first',
   },
   disputes: {
     title: 'Disputes',

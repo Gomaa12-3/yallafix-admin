@@ -6,6 +6,7 @@ import { decideUnpaidFee, listUnpaidFees, type FeeDecision } from '@/api/fees'
 import type { UnpaidFeeCase } from '@/api/types'
 import { useAsync } from '@/composables/useAsync'
 import { useFormat } from '@/composables/useFormat'
+import { useAutoSelect } from '@/composables/useAutoSelect'
 import { useToastStore } from '@/stores/toast'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import TabBar from '@/components/ui/TabBar.vue'
@@ -42,6 +43,7 @@ watch(show, () => {
 const all = computed(() => fees.data.value ?? [])
 const visible = computed(() => all.value.filter((c) => (show.value === 'open') === (c.status === 'open')))
 const selected = computed(() => all.value.find((c) => c.id === selectedId.value) ?? null)
+useAutoSelect(computed(() => visible.value.map((c) => c.id)), selectedId, select)
 // A link to a closed case (from the dashboard or the activity log) opens the Closed tab
 watch(selected, async (item) => {
   const wanted: Show | null = item ? (item.status === 'open' ? 'open' : 'closed') : null

@@ -79,12 +79,13 @@ Endpoints this app expects (each one is also written above its function in `src/
 | GET | `/api/admin/me` | the logged-in admin, including `idleTimeoutMinutes` (current PRM-11 value); login returns it too |
 | POST | `/api/admin/logout` | 204 |
 | GET | `/api/admin/dashboard?locale=en` | counts and the "needs your action" list |
+| GET | `/api/admin/nav-counts` | how many items wait in each section (the numbers in the menu) |
 | GET | `/api/admin/applications` | new provider applications |
 | POST | `/api/admin/applications/{id}/id-verification` | `{ result: verified \| refused, note }` (UC-A03) |
 | POST | `/api/admin/applications/{id}/decision` | `{ decision: approve \| reject \| changes, reason?, items? }`; approve returns 409 `id_not_verified` until the ID is verified |
 | GET | `/api/admin/services/pending` | services added after approval (UC-A28) |
 | POST | `/api/admin/services/{id}/decision` | same body as above |
-| GET | `/api/admin/providers?status=&search=&cursor=` | 20 per page: `{ items, nextCursor, counts }` (counts per status, for the tabs) |
+| GET | `/api/admin/providers?status=&search=&sort=&dir=&cursor=` | 20 per page: `{ items, nextCursor, counts }` (counts per status, for the tabs) |
 | GET | `/api/admin/providers/options` | `{ id, name }[]` of every provider, for filter menus |
 | GET | `/api/admin/providers/{id}` | provider details |
 | POST | `/api/admin/providers/{id}/status` | `{ status: suspended \| active \| removed, reason }` |
@@ -100,7 +101,7 @@ Endpoints this app expects (each one is also written above its function in `src/
 | POST | `/api/admin/unpaid-fees/{id}/decision` | `{ decision: covered \| rejected \| paid, reason }` |
 | GET | `/api/admin/cancellation-charges` | requests cancelled In Progress, with both sides' statements (UC-A27) |
 | POST | `/api/admin/cancellation-charges/{id}/invoice` | `{ amount, note }`; 422 `invalid_amount`, 409 `already_invoiced` |
-| GET | `/api/admin/customers?status=&search=&cursor=` | 20 per page, money owed first: `{ items, nextCursor, counts }` |
+| GET | `/api/admin/customers?status=&search=&sort=&dir=&cursor=` | 20 per page, money owed first: `{ items, nextCursor, counts }` |
 | GET | `/api/admin/customers/{id}` | customer with warnings, balances, recent requests |
 | POST | `/api/admin/customers/{id}/reinstate` | `{ reason }` (proposal in OI-19; warnings are not reset) |
 | GET / POST / PUT / DELETE | `/api/admin/categories` | 422 `name_taken`, 409 `in_use` |

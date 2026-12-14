@@ -26,6 +26,8 @@ export default {
     rules: 'قواعد المنصة',
     activity: 'سجل النشاط',
     disputes: 'النزاعات',
+    groups: { overview: 'نظرة عامة', people: 'الناس', work: 'الطلبات والحالات', money: 'الفلوس', settings: 'الإعدادات' },
+    waiting: '{n} مستني | واحد مستني | {n} مستنيين',
     logout: 'تسجيل الخروج',
   },
   login: {
@@ -593,6 +595,15 @@ export default {
     leaveBody: 'التغييرات اللي محفظتهاش هتضيع.',
     keepEditing: 'كمّل تعديل',
     leave: 'اخرج',
+  },
+  table: {
+    name: 'الاسم',
+    status: 'الحالة',
+    requests: 'الطلبات',
+    owes: 'عليه',
+    sortBy: '، رتّب بالعمود ده',
+    sortedAsc: '، مترتب من الأقل',
+    sortedDesc: '، مترتب من الأكبر',
   },
   disputes: {
     title: 'النزاعات',

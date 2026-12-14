@@ -5,12 +5,16 @@ import { ago, clone, logActivity, providers } from './mock/db'
 import type { ProviderDetail, ProviderStatus, ProviderSummary } from './types'
 import { countBy, slicePage, type Page } from './paging'
 
+export type ProviderSort = 'name' | 'rating' | 'jobs' | 'warnings'
 export interface ProviderFilters {
   status: ProviderStatus | 'all'
   search: string // name, city or category
+  sort: ProviderSort
+  dir: 'asc' | 'desc'
 }
 
-// GET /api/admin/providers?status=&search=&cursor= -> { items, nextCursor, counts }
+// GET /api/admin/providers?status=&search=&sort=rating&dir=desc&cursor= -> { items, nextCursor, counts }
+// Sorted by the server, so the order is right across all pages, not only the loaded ones
 // counts = providers per status for the whole list (the tab numbers), ignoring search
 export async function listProviders(filters: ProviderFilters, cursor: string | null): Promise<Page<ProviderSummary, ProviderStatus>> {
   if (USE_MOCK) {
@@ -19,10 +23,14 @@ export async function listProviders(filters: ProviderFilters, cursor: string | n
     const matching = providers
       .filter((p) => filters.status === 'all' || p.status === filters.status)
       .filter((p) => !q || `${p.name} ${p.city} ${p.categories.join(' ')}`.toLowerCase().includes(q))
+      .sort((a, b) => {
+        const by = { name: a.name.localeCompare(b.name), rating: a.rating - b.rating, jobs: a.completedJobs - b.completedJobs, warnings: a.warnings - b.warnings }[filters.sort]
+        return (filters.dir === 'asc' ? by : -by) || a.name.localeCompare(b.name)
+      })
       .map(({ id, name, city, categories, status, rating, completedJobs, warnings, warningLimit }) => ({ id, name, city, categories, status, rating, completedJobs, warnings, warningLimit }))
     return { ...slicePage(clone(matching), cursor), counts: countBy(providers, (p) => p.status) }
   }
-  const params = { status: filters.status === 'all' ? undefined : filters.status, search: filters.search.trim() || undefined, cursor: cursor ?? undefined }
+  const params = { status: filters.status === 'all' ? undefined : filters.status, search: filters.search.trim() || undefined, sort: filters.sort, dir: filters.dir, cursor: cursor ?? undefined }
   return (await http.get<Page<ProviderSummary, ProviderStatus>>('/admin/providers', { params })).data
 }
 

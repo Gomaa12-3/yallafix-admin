@@ -7,6 +7,7 @@ import { getRequest } from '@/api/requests'
 import type { CustomerReport, FaultClaim, ReportAction, ReportFinding } from '@/api/types'
 import { useAsync } from '@/composables/useAsync'
 import { useFormat } from '@/composables/useFormat'
+import { useAutoSelect } from '@/composables/useAutoSelect'
 import { useToastStore } from '@/stores/toast'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import TabBar from '@/components/ui/TabBar.vue'
@@ -56,6 +57,7 @@ const visible = computed(() =>
     .sort((a, b) => (show.value === 'open' ? Number(isSafety(b)) - Number(isSafety(a)) || a.createdAt.localeCompare(b.createdAt) : b.createdAt.localeCompare(a.createdAt))),
 )
 const selected = computed(() => source.value.find((item) => item.id === selectedId.value) ?? null)
+useAutoSelect(computed(() => visible.value.map((item) => item.id)), selectedId, select)
 const selectedReport = computed(() => (selected.value?.kind === 'report' ? selected.value : null))
 
 const tabs = computed(() => [

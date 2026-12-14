@@ -7,7 +7,9 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 import LanguageSwitch from '@/components/ui/LanguageSwitch.vue'
 import ToastStack from '@/components/ui/ToastStack.vue'
-import { navItems } from './navItems'
+import { navGroups } from './navItems'
+import { useNavCountsStore } from '@/stores/navCounts'
+import { useToastStore } from '@/stores/toast'
 import IdleWarning from './IdleWarning.vue'
 import { useIdleLogout } from '@/session/useIdleLogout'
 
@@ -41,6 +43,26 @@ watch(
     menuOpen.value = false
   },
 )
+
+// Menu numbers: fresh on every page change, every minute, and after every decision
+// (each decision shows a success message, so a new message means something changed)
+const navCounts = useNavCountsStore()
+const toasts = useToastStore()
+watch(() => route.name, () => navCounts.refresh(), { immediate: true })
+watch(
+  () => toasts.toasts.filter((toast) => toast.tone === 'success').length,
+  (now, before) => {
+    if (now > before) navCounts.refresh()
+  },
+)
+let countsTimer: number | undefined
+onMounted(() => {
+  countsTimer = window.setInterval(() => {
+    if (document.visibilityState === 'visible') navCounts.refresh()
+  }, 60_000)
+})
+onBeforeUnmount(() => window.clearInterval(countsTimer))
+const countOf = (key: string | undefined) => (key && navCounts.counts ? navCounts.counts[key as keyof typeof navCounts.counts] : 0)
 
 function onKey(event: KeyboardEvent) {
   if (event.key === 'Escape') closeMenu()
@@ -88,28 +110,37 @@ async function logout() {
       </div>
 
       <nav :aria-label="t('nav.mainNav')">
-        <ul>
-          <li v-for="item in navItems" :key="item.name">
-            <RouterLink :to="{ name: item.name }" class="nav-link" :class="{ active: route.meta.section === item.name }" :aria-current="route.meta.section === item.name ? 'page' : undefined">
-              <AppIcon :name="item.icon" />
-              <span>{{ t(item.labelKey) }}</span>
-            </RouterLink>
-          </li>
-        </ul>
+        <div v-for="group in navGroups" :key="group.key" class="group">
+          <p :id="`nav-${group.key}`" class="group-label">{{ t(group.labelKey) }}</p>
+          <ul :aria-labelledby="`nav-${group.key}`">
+            <li v-for="item in group.items" :key="item.name">
+              <RouterLink :to="{ name: item.name }" class="nav-link" :class="{ active: route.meta.section === item.name }" :aria-current="route.meta.section === item.name ? 'page' : undefined">
+                <AppIcon :name="item.icon" />
+                <span class="label" :title="t(item.labelKey)">{{ t(item.labelKey) }}</span>
+                <template v-if="countOf(item.count) > 0">
+                  <span class="count num" aria-hidden="true">{{ countOf(item.count) > 99 ? '99+' : countOf(item.count) }}</span>
+                  <span class="sr-only">{{ t('nav.waiting', { n: countOf(item.count) }, countOf(item.count)) }}</span>
+                </template>
+              </RouterLink>
+            </li>
+          </ul>
+        </div>
       </nav>
 
       <div class="sidebar-foot">
         <div class="desktop-only">
           <LanguageSwitch />
         </div>
-        <p v-if="auth.user" class="who">
-          <span class="who-name">{{ auth.user.name }}</span>
-          <span class="who-mail">{{ auth.user.email }}</span>
-        </p>
-        <button type="button" class="btn btn-ghost logout" :disabled="loggingOut" @click="logout">
-          <AppIcon name="logout" />
-          {{ t('nav.logout') }}
-        </button>
+        <!-- One compact row, so the whole menu fits on a laptop screen without scrolling -->
+        <div class="me">
+          <p v-if="auth.user" class="who">
+            <span class="who-name">{{ auth.user.name }}</span>
+            <span class="who-mail">{{ auth.user.email }}</span>
+          </p>
+          <button type="button" class="btn btn-ghost icon-btn logout" :disabled="loggingOut" :aria-label="t('nav.logout')" :title="t('nav.logout')" @click="logout">
+            <AppIcon name="logout" />
+          </button>
+        </div>
       </div>
     </aside>
 
@@ -206,14 +237,53 @@ nav ul {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 2px;
+  grid-template-columns: minmax(0, 1fr); /* long labels shrink instead of pushing the numbers out */
+  gap: 1px;
+}
+.group + .group {
+  margin-top: 6px;
+}
+.group-label {
+  margin: 0;
+  padding: 4px 12px 2px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+[dir='rtl'] .group-label {
+  letter-spacing: 0;
+  font-size: 12px;
+}
+.nav-link .label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Waiting items: a quiet pill, so a long menu doesn't shout */
+.count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 650;
+  text-align: center;
+}
+.nav-link.active .count {
+  background: var(--brand-blue);
+  color: #fff;
 }
 .nav-link {
   position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 44px;
+  min-height: 36px;
   padding: 0 12px;
   border-radius: var(--radius);
   color: var(--text-muted);
@@ -223,6 +293,12 @@ nav ul {
   transition:
     background-color var(--dur-fast) ease,
     color var(--dur-fast) ease;
+}
+/* Bigger touch targets in the phone menu */
+@media (max-width: 1023px) {
+  .nav-link {
+    min-height: 44px;
+  }
 }
 .nav-link:hover {
   background: var(--surface-muted);
@@ -253,12 +329,20 @@ nav ul {
 
 .sidebar-foot {
   display: grid;
-  gap: 8px;
-  padding: 12px 16px 16px;
+  gap: 4px;
+  padding: 8px 12px 12px;
   border-top: 1px solid var(--border);
+}
+.me {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline-start: 4px;
 }
 .who {
   display: grid;
+  flex: 1;
+  min-width: 0;
   margin: 0;
   font-size: 14px;
 }
@@ -268,11 +352,12 @@ nav ul {
 .who-mail {
   color: var(--text-muted);
   font-size: 13px;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .logout {
-  justify-content: flex-start;
-  padding: 0 4px;
+  flex: none;
 }
 .desktop-only {
   display: none;

@@ -39,6 +39,17 @@ export interface DashboardCounts {
   awaitingProof: number // completed requests without a proof-of-work record
 }
 
+// How many items wait for an admin in each section: the numbers in the menu
+export interface NavCounts {
+  applications: number // providers and new services to review
+  requests: number // completed requests without a proof-of-work record
+  reports: number // open reports and fault claims
+  disputes: number // open appeals and warranty refusals
+  reviews: number // flagged and new reviews
+  unpaidFees: number // open cases
+  cancellations: number // waiting for a charge
+}
+
 export interface DashboardData {
   counts: DashboardCounts
   queue: QueueItem[]

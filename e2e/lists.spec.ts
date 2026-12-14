@@ -4,9 +4,10 @@ test('customers load 20 at a time', async ({ page, consoleErrors }) => {
   void consoleErrors
   await page.goto('/customers')
   await page.getByRole('tab', { name: /Active/ }).click()
-  await expect(page.locator('.list-items li')).toHaveCount(20)
+  const rows = page.locator('.data-table tbody tr') // a table on big screens
+  await expect(rows).toHaveCount(20)
   await page.getByRole('button', { name: 'Load more' }).click()
-  await expect(page.locator('.list-items li')).toHaveCount(31)
+  await expect(rows).toHaveCount(31)
   await expect(page.getByText('That’s everything.')).toBeVisible()
 })
 
@@ -51,4 +52,31 @@ test('analytics: custom dates are checked before loading', async ({ page, consol
   await page.locator('#an-to').fill('2026-10-31')
   await expect(page.locator('#an-range-error')).toHaveCount(0)
   await expect(page.locator('canvas').first()).toBeVisible()
+})
+
+test('providers table sorts on the server when a heading is clicked', async ({ page, consoleErrors }) => {
+  void consoleErrors
+  await page.goto('/providers')
+  const firstName = page.locator('.data-table tbody tr').first().locator('.row-link')
+  await expect(firstName).toHaveText('Karim Adel') // by name, A to Z
+  await page.getByRole('button', { name: /Rating/ }).click()
+  await expect(page.locator('th', { hasText: 'Rating' })).toHaveAttribute('aria-sort', 'descending')
+  await expect(firstName).toHaveText('Salma Tarek') // 4.9, highest first
+  await page.getByRole('button', { name: /Rating/ }).click()
+  await expect(firstName).toHaveText('Omar Fawzy') // 4.2, lowest first
+  await firstName.click()
+  await expect(page).toHaveURL(/providers\/prv-15/)
+})
+
+test('menu groups show how many items wait, and list pages open the first item', async ({ page, consoleErrors }) => {
+  void consoleErrors
+  await page.goto('/')
+  const disputesLink = page.getByRole('navigation').getByRole('link', { name: /Disputes/ })
+  await expect(disputesLink).toContainText('2')
+  await disputesLink.click()
+  await expect(page).toHaveURL(/disputes\?tab=noShow&id=apl-3/)
+  await page.getByRole('button', { name: 'Keep the charge' }).click()
+  await page.locator('dialog[open] .reason-input').fill('Calls and photo show nobody opened')
+  await page.locator('dialog[open] .btn-primary').click()
+  await expect(disputesLink).toContainText('1') // the number drops right after the decision
 })
