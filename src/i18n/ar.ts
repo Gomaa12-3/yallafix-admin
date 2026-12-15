@@ -521,6 +521,10 @@ export default {
     allAreas: 'كل الأقسام',
     admin: 'الأدمن',
     allAdmins: 'كل الأدمنز',
+    dateRange: 'الفترة',
+    from: 'من',
+    to: 'لحد',
+    dateOrder: 'تاريخ البداية لازم يكون قبل تاريخ النهاية.',
     searchLabel: 'ابحث بالاسم أو الرقم أو الملاحظة',
     areas: { applications: 'طلبات الانضمام', providers: 'مقدمو الخدمة', customers: 'العملاء', requests: 'الطلبات', reports: 'البلاغات', fees: 'رسوم غير مدفوعة', cancellations: 'رسوم الإلغاء', categories: 'الفئات', reviews: 'التقييمات', rules: 'قواعد المنصة', agreements: 'العقود', disputes: 'النزاعات' },
     actions: {

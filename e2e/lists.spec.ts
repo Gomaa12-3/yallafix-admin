@@ -80,3 +80,15 @@ test('menu groups show how many items wait, and list pages open the first item',
   await page.locator('dialog[open] .btn-primary').click()
   await expect(disputesLink).toContainText('1') // the number drops right after the decision
 })
+
+test('activity log: filter by date range', async ({ page, consoleErrors }) => {
+  void consoleErrors
+  await page.goto('/activity')
+  await expect(page.locator('.entry').first()).toBeVisible()
+  await page.getByLabel('From', { exact: true }).fill('2030-01-01')
+  await expect(page.getByText('No activity matches these filters.')).toBeVisible()
+  await page.getByLabel('To', { exact: true }).fill('2029-12-01')
+  await expect(page.locator('#act-date-error')).toBeVisible()
+  await page.getByRole('button', { name: 'Clear filters' }).first().click()
+  await expect(page.locator('.entry').first()).toBeVisible()
+})

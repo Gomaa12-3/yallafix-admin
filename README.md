@@ -120,7 +120,7 @@ Endpoints this app expects (each one is also written above its function in `src/
 | GET | `/api/admin/disputes` | open and closed `NoShowAppeal` and `WarrantyClaim` cases (see `src/api/types.ts`) |
 | POST | `/api/admin/no-show-appeals/{id}/decision` | `{ result: upheld \| overturned, reason }`; overturned removes the PRM-04 charge (refund if paid) and the customer warning; 409 `already_decided` (OI-21) |
 | POST | `/api/admin/warranty-claims/{id}/decision` | `{ result: repairOrdered, reason, repairBy }` or `{ result: refusalAccepted, reason }`; 422 `invalid_date`, 409 `already_decided` (OI-16) |
-| GET | `/api/admin/activity?area=&admin=&search=&cursor=` | activity log, newest first, 20 per page: `{ items, nextCursor }` (BR-R29); every admin action above must add an entry |
+| GET | `/api/admin/activity?area=&admin=&search=&from=&to=&cursor=` | activity log, newest first, 20 per page: `{ items, nextCursor }` (BR-R29); every admin action above must add an entry |
 | GET | `/api/admin/admins` | admin names, for the activity filter |
 | GET / POST | `/api/admin/agreements` | agreement versions with `text` or `fileUrl`; POST is multipart: `kind, effectiveFrom, summary, text, file (PDF)`; 422 `empty_text` / `past_date` |
 

@@ -519,4 +519,6 @@ export interface ActivityFilters {
   area: ActivityArea | ''
   admin: string // '' = all admins
   search: string
+  from: string // yyyy-mm-dd, '' = no start (Cairo days, both included)
+  to: string // yyyy-mm-dd, '' = no end
 }

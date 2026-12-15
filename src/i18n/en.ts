@@ -521,6 +521,10 @@ export default {
     allAreas: 'All areas',
     admin: 'Admin',
     allAdmins: 'All admins',
+    dateRange: 'Date range',
+    from: 'From',
+    to: 'To',
+    dateOrder: 'The start date must be before the end date.',
     searchLabel: 'Search by name, number or note',
     areas: { applications: 'Applications', providers: 'Providers', customers: 'Customers', requests: 'Requests', reports: 'Reports', fees: 'Unpaid fees', cancellations: 'Cancellation charges', categories: 'Categories', reviews: 'Reviews', rules: 'Business rules', agreements: 'Agreements', disputes: 'Disputes' },
     actions: {

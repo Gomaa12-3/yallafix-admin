@@ -5,6 +5,7 @@ import { listActivity, listAdminNames } from '@/api/activity'
 import type { ActivityArea, ActivityEntry, ActivityFilters } from '@/api/types'
 import { useAsync } from '@/composables/useAsync'
 import { useFormat } from '@/composables/useFormat'
+import { localDateInput } from '@/utils/dates'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import SearchInput from '@/components/ui/SearchInput.vue'
 import LoadingRows from '@/components/ui/LoadingRows.vue'
@@ -18,7 +19,10 @@ const { t, locale } = useI18n()
 const { dateTime } = useFormat()
 
 const areas: ActivityArea[] = ['applications', 'providers', 'customers', 'requests', 'reports', 'disputes', 'fees', 'cancellations', 'categories', 'reviews', 'rules', 'agreements']
-const filters = reactive<ActivityFilters>({ area: '', admin: '', search: '' })
+const filters = reactive<ActivityFilters>({ area: '', admin: '', search: '', from: '', to: '' })
+const today = localDateInput()
+// Only ask the server once the dates make sense
+const dateError = computed(() => (filters.from && filters.to && filters.from > filters.to ? t('activity.dateOrder') : ''))
 const admins = useAsync(listAdminNames)
 
 const items = ref<ActivityEntry[]>([])
@@ -74,13 +78,20 @@ watch(
     searchTimer = window.setTimeout(loadFirst, 300)
   },
 )
-watch(() => [filters.area, filters.admin], loadFirst)
+watch(
+  () => [filters.area, filters.admin, filters.from, filters.to],
+  () => {
+    if (!dateError.value) loadFirst()
+  },
+)
 
-const hasFilters = computed(() => !!(filters.area || filters.admin || filters.search))
+const hasFilters = computed(() => !!(filters.area || filters.admin || filters.search || filters.from || filters.to))
 function clearFilters() {
   filters.area = ''
   filters.admin = ''
   filters.search = ''
+  filters.from = ''
+  filters.to = ''
 }
 
 // Group entries under a heading per day
@@ -121,8 +132,20 @@ const time = (iso: string) => new Intl.DateTimeFormat(locale.value === 'ar' ? 'a
         <option value="">{{ t('activity.allAdmins') }}</option>
         <option v-for="name in admins.data.value ?? []" :key="name" :value="name">{{ name }}</option>
       </select>
+      <!-- Date range: from / to, both days included -->
+      <span class="dates" role="group" :aria-label="t('activity.dateRange')">
+        <label class="date-field">
+          <span>{{ t('activity.from') }}</span>
+          <input v-model="filters.from" type="date" :max="filters.to || today" :aria-invalid="!!dateError" :aria-describedby="dateError ? 'act-date-error' : undefined" />
+        </label>
+        <label class="date-field">
+          <span>{{ t('activity.to') }}</span>
+          <input v-model="filters.to" type="date" :min="filters.from || undefined" :max="today" :aria-invalid="!!dateError" :aria-describedby="dateError ? 'act-date-error' : undefined" />
+        </label>
+      </span>
       <button v-if="hasFilters" type="button" class="btn btn-ghost" @click="clearFilters">{{ t('activity.clearFilters') }}</button>
     </div>
+    <p v-if="dateError" id="act-date-error" class="field-error" role="alert">{{ dateError }}</p>
 
     <section class="card log" :aria-busy="loading">
       <StateMessage v-if="error && items.length === 0" kind="error" :title="t('common.errorTitle')" :body="t('common.errorBody')" :action-label="t('common.retry')" @action="loadFirst" />
@@ -173,6 +196,33 @@ const time = (iso: string) => new Intl.DateTimeFormat(locale.value === 'ar' ? 'a
 .narrow {
   width: auto;
   min-width: 170px;
+}
+.dates {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.date-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.date-field input {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.date-field input:hover {
+  border-color: var(--text-faint);
+}
+.date-field input[aria-invalid='true'] {
+  border-color: var(--danger);
 }
 .log {
   overflow: hidden;

@@ -147,10 +147,25 @@ describe('providers and requests filters', () => {
 describe('activity log (BR-R29)', () => {
   it('records every admin action, newest first', async () => {
     await verifyId('app-76', 'refused', 'Name does not match')
-    const page = await listActivity({ area: '', admin: '', search: '' }, null)
+    const page = await listActivity({ area: '', admin: '', search: '', from: '', to: '' }, null)
     expect(page.items[0]).toMatchObject({ action: 'idRefused', target: expect.any(String), detail: 'Name does not match' })
-    const onlyRules = await listActivity({ area: 'rules', admin: '', search: '' }, null)
+    const onlyRules = await listActivity({ area: 'rules', admin: '', search: '', from: '', to: '' }, null)
     expect(onlyRules.items.every((e) => e.area === 'rules')).toBe(true)
+  })
+})
+
+describe('activity log date filter', () => {
+  it('keeps only entries between the two days, both included', async () => {
+    const all = await listActivity({ area: '', admin: '', search: '', from: '', to: '' }, null)
+    const local = (iso: string) => {
+      const d = new Date(iso)
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    }
+    const page = await listActivity({ area: '', admin: '', search: '', from: local(all.items[3]!.at), to: local(all.items[3]!.at) }, null)
+    expect(page.items.length).toBeGreaterThan(0)
+    expect(page.items.every((e) => local(e.at) === local(all.items[3]!.at))).toBe(true)
+    const none = await listActivity({ area: '', admin: '', search: '', from: '2030-01-01', to: '2030-01-31' }, null)
+    expect(none.items).toEqual([])
   })
 })
 
@@ -197,7 +212,7 @@ describe('warranty refusals (OI-16)', () => {
     await rejects(decideWarranty('wty-2', { result: 'repairOrdered', reason: 'Within warranty', repairBy: '2020-01-01' }), 422, 'invalid_date')
     await decideWarranty('wty-2', { result: 'repairOrdered', reason: 'Within warranty', repairBy: localDateInput(2) })
     await rejects(decideWarranty('wty-2', { result: 'refusalAccepted', reason: 'x' }), 409, 'already_decided')
-    const page = await listActivity({ area: 'disputes', admin: '', search: '' }, null)
+    const page = await listActivity({ area: 'disputes', admin: '', search: '', from: '', to: '' }, null)
     expect(page.items[0]!.action).toBe('warrantyRepairOrdered')
   })
 })

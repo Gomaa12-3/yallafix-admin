@@ -608,7 +608,7 @@ Admins can't edit a review or a rating.
 
 ### Activity log
 
-**GET** `/admin/activity?area=&admin=&search=&cursor=`: paged, newest first, `{ items, next_cursor }`.
+**GET** `/admin/activity?area=&admin=&search=&from=&to=&cursor=`: paged, newest first, `{ items, next_cursor }`. `from` and `to` are days (`yyyy-mm-dd`, Cairo time), both included; `422 invalid_range` if `from` is after `to`.
 
 ```json
 {
