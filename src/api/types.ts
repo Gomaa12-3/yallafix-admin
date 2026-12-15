@@ -14,19 +14,6 @@ export interface LoginResponse {
   user: AdminUser
 }
 
-export type QueueItemType = 'application' | 'report' | 'unpaidFee' | 'proofOfWork' | 'review' | 'faultClaim' | 'cancellationCharge' | 'noShowAppeal' | 'warrantyClaim'
-
-export type QueueItemStatus = 'pendingReview' | 'urgent' | 'open' | 'toRecord' | 'flagged' | 'waiting'
-
-export interface QueueItem {
-  id: string
-  type: QueueItemType
-  status: QueueItemStatus
-  title: string // already in the admin's language, e.g. "Ahmed Samir, plumber"
-  reference: string | null // e.g. request number "#1042"
-  createdAt: string // ISO date
-}
-
 export interface DashboardCounts {
   customers: number
   providers: number
@@ -59,8 +46,8 @@ export interface NavCounts {
 
 export interface DashboardData {
   counts: DashboardCounts
-  queue: QueueItem[]
-  queueTotal: number
+  // Requests created per day for the last 7 days, oldest first, the last one is today (so far)
+  last7Days: { date: string; requests: number }[]
   generatedAt: string // ISO date
 }
 

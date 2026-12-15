@@ -5,11 +5,12 @@ import { useAuthStore } from '@/stores/auth'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import StatCard from './components/StatCard.vue'
-import ActionQueue from './components/ActionQueue.vue'
+import WeekTrend from './components/WeekTrend.vue'
 import { useDashboard } from './useDashboard'
 import { useFormat } from '@/composables/useFormat'
 
-// Home page (UC-A01): what needs the admin's action first, live numbers beside it.
+// Home page (UC-A01): a calm view of the platform right now.
+// What waits for an admin is shown by the numbers in the menu, so this page only shows the state of things.
 const { t, locale } = useI18n()
 const auth = useAuthStore()
 const { data, loading, refreshing, error, reload, liveState } = useDashboard()
@@ -17,6 +18,18 @@ const { number } = useFormat()
 
 // What the small dot and line under the numbers say about freshness
 const liveLabel = computed(() => (liveState.value === 'connected' ? t('dashboard.live') : liveState.value === 'lost' ? t('dashboard.liveLost') : t('dashboard.autoRefresh')))
+
+// The short list beside the big number. Rows with work behind them open that section.
+const rows = computed(() => {
+  const c = data.value?.counts
+  if (!c) return []
+  return [
+    { key: 'completed', label: t('dashboard.stats.completedToday'), value: c.completedToday, to: null },
+    { key: 'reports', label: t('dashboard.stats.openReports'), value: c.openReports, to: { name: 'reports' } },
+    { key: 'applications', label: t('dashboard.stats.pendingApplications'), value: c.pendingApplications, to: { name: 'applications' } },
+    { key: 'proof', label: t('dashboard.stats.awaitingProof'), value: c.awaitingProof, to: { name: 'requests', query: { needsProof: '1' } } },
+  ]
+})
 
 const updatedAt = computed(() => {
   if (!data.value) return ''
@@ -49,77 +62,63 @@ const updatedAt = computed(() => {
       <StateMessage kind="error" :title="t('dashboard.errorTitle')" :body="t('dashboard.errorBody')" :action-label="t('dashboard.retry')" @action="reload" />
     </div>
 
-    <div v-else class="grid">
-      <!-- Needs your action -->
-      <section class="card queue-card" aria-labelledby="queue-title" :aria-busy="loading">
-        <div class="section-head">
-          <h2 id="queue-title">
-            {{ t('dashboard.queueTitle') }}
-            <span v-if="data" class="count num">{{ data.queueTotal }}</span>
-          </h2>
-        </div>
+    <template v-else>
+      <!-- Loading: placeholders the same shape as the page -->
+      <div v-if="loading" class="top" aria-hidden="true">
+        <div class="skeleton hero-skeleton" />
+        <div class="skeleton list-skeleton" />
+      </div>
 
-        <div v-if="loading" class="skeleton-list" aria-hidden="true">
-          <div v-for="n in 5" :key="n" class="skeleton-row">
-            <span class="skeleton circle" />
-            <span class="lines">
-              <span class="skeleton line short" />
-              <span class="skeleton line" />
-            </span>
-          </div>
-        </div>
-        <StateMessage v-else-if="data && data.queue.length === 0" kind="empty" :title="t('dashboard.emptyTitle')" :body="t('dashboard.emptyBody')" />
-        <ActionQueue v-else-if="data" :items="data.queue" />
-
-        <p v-if="error && data" class="soft-error" role="alert">
-          {{ t('dashboard.errorTitle') }}.
-          <button type="button" class="link-btn" @click="reload">{{ t('dashboard.retry') }}</button>
-        </p>
-      </section>
-
-      <!-- Live numbers: one large tile, then four small ones -->
-      <section class="stats" aria-labelledby="stats-title" :aria-busy="loading">
-        <h2 id="stats-title" class="stats-title">{{ t('dashboard.statsTitle') }}</h2>
-        <div v-if="loading" class="bento" aria-hidden="true">
-          <div class="skeleton hero-skeleton" />
-          <div v-for="n in 4" :key="n" class="skeleton stat-skeleton" />
-        </div>
-        <div v-else-if="data" class="bento">
+      <template v-else-if="data">
+        <!-- One big number, and a short list beside it -->
+        <section class="top" :aria-label="t('dashboard.statsTitle')">
           <StatCard class="rise" style="--i: 0" size="hero" :label="t('dashboard.stats.activeRequests')" :value="data.counts.activeRequests" :to="{ name: 'requests' }">
             <span v-if="data.counts.stuckRequests > 0" class="hero-warning">
               <AppIcon name="alert" :size="16" />
-              {{ t('dashboard.closeToLimit', { n: data.counts.stuckRequests }) }}
+              {{ t('dashboard.closeToLimit', { n: number(data.counts.stuckRequests) }, data.counts.stuckRequests) }}
             </span>
           </StatCard>
-          <StatCard class="rise" style="--i: 1" :label="t('dashboard.stats.openReports')" :value="data.counts.openReports" :tone="data.counts.openReports > 0 ? 'danger' : 'default'" :to="{ name: 'reports' }" />
-          <StatCard class="rise" style="--i: 2" :label="t('dashboard.stats.pendingApplications')" :value="data.counts.pendingApplications" :tone="data.counts.pendingApplications > 0 ? 'warning' : 'default'" :to="{ name: 'applications' }" />
-          <StatCard class="rise" style="--i: 3" :label="t('dashboard.stats.awaitingProof')" :value="data.counts.awaitingProof" :to="{ name: 'requests' }" />
-          <StatCard class="rise" style="--i: 4" :label="t('dashboard.stats.completedToday')" :value="data.counts.completedToday" />
-        </div>
-        <div v-if="data" class="roles rise" style="--i: 5">
-          <h3 class="roles-title">{{ t('dashboard.usersTitle') }}</h3>
-          <ul class="roles-list">
-            <li>
-              <RouterLink :to="{ name: 'customers' }" class="role">
-                <span class="r-label">{{ t('dashboard.stats.customers') }}</span>
-                <span class="r-val num">{{ number(data.counts.customers) }}</span>
+
+          <ul class="card list rise" style="--i: 1">
+            <li v-for="row in rows" :key="row.key">
+              <RouterLink v-if="row.to" :to="row.to" class="row">
+                <span>{{ row.label }}</span>
+                <span class="row-end">
+                  <span class="num">{{ number(row.value) }}</span>
+                  <AppIcon name="chevron" :size="16" class="chev" />
+                </span>
               </RouterLink>
-            </li>
-            <li>
-              <RouterLink :to="{ name: 'providers' }" class="role">
-                <span class="r-label">{{ t('dashboard.stats.providers') }}</span>
-                <span class="r-val num">{{ number(data.counts.providers) }}</span>
-              </RouterLink>
-            </li>
-            <li class="role">
-              <span class="r-label">{{ t('dashboard.stats.admins') }}</span>
-              <span class="r-val num">{{ number(data.counts.admins) }}</span>
+              <span v-else class="row">
+                <span>{{ row.label }}</span>
+                <span class="num">{{ number(row.value) }}</span>
+              </span>
             </li>
           </ul>
-        </div>
-        <p class="live-note" :class="{ warn: liveState === 'lost' }" role="status">{{ liveLabel }}</p>
-      </section>
-    </div>
+        </section>
+
+        <WeekTrend v-if="data.last7Days.length > 1" class="rise" style="--i: 2" :days="data.last7Days" />
+
+        <!-- Who is on the platform -->
+        <section class="people rise" style="--i: 3" aria-labelledby="people-title">
+          <h2 id="people-title" class="sr-only">{{ t('dashboard.usersTitle') }}</h2>
+          <RouterLink :to="{ name: 'customers' }" class="person">
+            {{ t('dashboard.stats.customers') }} <span class="num">{{ number(data.counts.customers) }}</span>
+          </RouterLink>
+          <RouterLink :to="{ name: 'providers' }" class="person">
+            {{ t('dashboard.stats.providers') }} <span class="num">{{ number(data.counts.providers) }}</span>
+          </RouterLink>
+          <span class="person">
+            {{ t('dashboard.stats.admins') }} <span class="num">{{ number(data.counts.admins) }}</span>
+          </span>
+        </section>
+      </template>
+
+      <p v-if="error && data" class="soft-error" role="alert">
+        {{ t('dashboard.errorTitle') }}.
+        <button type="button" class="link-btn" @click="reload">{{ t('dashboard.retry') }}</button>
+      </p>
+      <p class="live-note" :class="{ warn: liveState === 'lost' }" role="status">{{ liveLabel }}</p>
+    </template>
   </div>
 </template>
 
@@ -202,84 +201,78 @@ h1 {
   }
 }
 
-.grid {
+.top {
   display: grid;
-  gap: 24px;
+  gap: 16px;
 }
-.queue-card {
-  overflow: hidden;
+@media (min-width: 900px) {
+  .top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  }
 }
-.section-head {
-  padding: 16px 18px;
-  border-bottom: 1px solid var(--border);
+.top :deep(.stat.size-hero) {
+  min-height: 190px;
 }
-h2 {
-  font-size: 17px;
-  font-weight: 650;
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.hero-skeleton,
+.list-skeleton {
+  height: 200px;
+  border-radius: var(--radius-lg);
 }
-.count {
-  font-size: 13px;
-  font-weight: 600;
-  padding: 1px 9px;
-  border-radius: 999px;
-  background: var(--action);
-  color: var(--on-action);
-}
-
-.skeleton-list {
+.list {
+  margin: 0;
   padding: 4px 18px;
+  list-style: none;
 }
-.skeleton-row {
+.list li + li {
+  border-top: 1px solid var(--border);
+}
+.row {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  height: 68px;
+  min-height: 46px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 15px;
 }
-.skeleton.circle {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.lines {
-  flex: 1;
-  display: grid;
-  gap: 8px;
-}
-.skeleton.line {
-  height: 14px;
-}
-.skeleton.line.short {
-  width: 40%;
-  height: 11px;
-}
-
-.stats {
-  display: grid;
-  gap: 12px;
-  align-content: start;
-}
-.stats-title {
-  font-size: 14px;
+.row .num {
   font-weight: 600;
+  font-size: 17px;
+}
+a.row:hover {
+  color: var(--select);
+}
+.row-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.chev {
+  color: var(--text-faint);
+}
+[dir='rtl'] .chev {
+  transform: scaleX(-1);
+}
+.people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  padding: 0 4px;
+  font-size: 14px;
   color: var(--text-muted);
 }
-.bento {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+.person {
+  color: var(--text-muted);
+  text-decoration: none;
 }
-.hero-skeleton {
-  grid-column: 1 / -1;
-  height: 128px;
-  border-radius: var(--radius-lg);
+.person .num {
+  margin-inline-start: 4px;
+  color: var(--text);
+  font-weight: 600;
 }
-.stat-skeleton {
-  height: 84px;
-  border-radius: var(--radius-lg);
+a.person:hover {
+  color: var(--select);
 }
 .hero-warning {
   display: inline-flex;
@@ -292,45 +285,6 @@ h2 {
   background: rgba(255, 255, 255, 0.12);
   color: #ffd99a;
   font-size: 13px;
-  font-weight: 600;
-}
-.roles {
-  display: grid;
-  gap: 8px;
-  padding: 14px 16px;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  border: 1px solid var(--border);
-}
-.roles-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-.roles-list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.role {
-  display: grid;
-  gap: 2px;
-  color: var(--text);
-  text-decoration: none;
-  border-radius: var(--radius);
-}
-a.role:hover .r-val {
-  color: var(--select);
-}
-.r-label {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-.r-val {
-  font-size: 20px;
   font-weight: 600;
 }
 .live-note.warn {
@@ -360,15 +314,4 @@ a.role:hover .r-val {
 }
 
 /* Phones and tablets: numbers first (short), then the list. Big screens: list left, numbers right. */
-@media (max-width: 1099px) {
-  .stats {
-    order: -1;
-  }
-}
-@media (min-width: 1100px) {
-  .grid {
-    grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr);
-    align-items: start;
-  }
-}
 </style>

@@ -23,7 +23,7 @@ below is built, switching the app to it is one setting: `VITE_USE_MOCK=false`.
 | Dates | ISO 8601 with time zone, e.g. `2026-12-14T08:30:00Z`. Date-only inputs (`effective_from`, `repair_by`, `from`, `to`) are `yyyy-mm-dd` in Cairo time. |
 | Money | Whole Egyptian pounds as integers (`150`, not `150.00`, not piastres). |
 | Ids | Strings (`"prv-12"`, `"r-1042"` in the test data; numbers sent as strings are fine). `ref` is the request number the users see (`"#1042"`). |
-| Language | Send `Accept-Language: en` or `ar`. Only the dashboard queue titles are translated by the server; everything else is data. |
+| Language | Send `Accept-Language: en` or `ar`. The server doesn't translate anything for the admin app; texts are data. |
 | Who may call | Platform Admin accounts only. **Every** `/api/admin/*` route checks this on the server. |
 | Money and rules | The server calculates every amount, warning, deadline and status. The app only shows them and sends the admin's choice. |
 
@@ -117,18 +117,16 @@ Returns the same `user` object. Used when the app opens with a saved token.
     "active_requests": 42, "stuck_requests": 3, "completed_today": 27,
     "open_reports": 5, "pending_applications": 3, "awaiting_proof": 1
   },
-  "queue": [
-    { "id": "apl-3", "type": "noShowAppeal", "status": "waiting", "title": "Customer says he was home", "reference": "#1028", "created_at": "2026-12-14T03:40:00Z" }
+  "last_7_days": [
+    { "date": "2026-12-09", "requests": 38 }, … ,
+    { "date": "2026-12-15", "requests": 51 }
   ],
-  "queue_total": 13,
   "generated_at": "2026-12-14T08:40:00Z"
 }
 ```
 
-- `queue` is "Needs your action": the newest 8 items that wait for an admin, most urgent first. `queue_total` is how many there are in all.
-- `type` is one of `application`, `report`, `unpaidFee`, `proofOfWork`, `review`, `faultClaim`, `cancellationCharge`, `noShowAppeal`, `warrantyClaim`.
-- `status` is one of `urgent` (safety reports), `open`, `pendingReview`, `flagged`, `toRecord`, `waiting`.
-- `title` is already in the admin's language (`Accept-Language`).
+- `last_7_days`: requests created per day for the last 7 days, oldest first. The last entry is today so far (Cairo days). The dashboard draws it as a small line.
+- What waits for an admin is not on the dashboard any more: the menu numbers show it (`/admin/nav-counts`).
 
 ### GET `/admin/nav-counts`
 
@@ -167,7 +165,7 @@ Quick search (Ctrl+K). `q` has at least 2 characters. Return at most **5 of each
 ### Live updates (Laravel Echo + Reverb)
 
 - Private channel `admin.dashboard`, authorised at `/api/broadcasting/auth` with the admin's token. Only admins may join.
-- Event `DashboardUpdated`, with no data needed. Send it whenever a count or the queue changes. The app reloads the dashboard.
+- Event `DashboardUpdated`, with no data needed. Send it whenever a dashboard number changes. The app reloads the dashboard.
 - Without Reverb, the app asks again every 60 seconds.
 
 ---
@@ -636,5 +634,5 @@ Admins can't edit a review or a rating.
 | --- | --- |
 | Rule numbers for the missed-visit grace time and the no-show waiting time. The open-issue notes reuse PRM-21 and PRM-22. | **PRM-22** = missed visit grace (2 h), **PRM-23** = no-show waiting time (15 min), both shown with `proposed: true` |
 | Codes of the open-issue notes OI-20, OI-21, OI-22. They clash with section 8 of the use cases document. | Used as written in the notes |
-| A provider misses the repair date an admin set on a warranty claim | Nothing happens automatically yet. Suggested: the case comes back to the admin queue, and the admin can warn or suspend. |
+| A provider misses the repair date an admin set on a warranty claim | Nothing happens automatically yet. Suggested: the case comes back to the admin's Disputes list, and the admin can warn or suspend. |
 | Is the 48-hour appeal window a business rule? | Fixed 48 hours |

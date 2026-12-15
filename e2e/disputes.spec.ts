@@ -3,7 +3,7 @@ import { test, expect, dialog, lastToast } from './fixtures.ts'
 test('customer not here: removing the charge needs a reason and clears the warning (OI-21)', async ({ page, consoleErrors }) => {
   void consoleErrors
   await page.goto('/')
-  await page.getByText('Customer-not-here appeal').click()
+  await page.getByRole('navigation').getByRole('link', { name: /Disputes/ }).click()
   await expect(page).toHaveURL(/disputes\?tab=noShow/)
   await page.getByRole('button', { name: /Customer not here · #1028/ }).click()
   await expect(page.getByText('What happened at the door')).toBeVisible()

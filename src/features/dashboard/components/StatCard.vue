@@ -56,7 +56,7 @@ const formatted = computed(() => new Intl.NumberFormat(locale.value === 'ar' ? '
   line-height: 1.1;
 }
 .size-hero {
-  grid-column: 1 / -1;
+  align-content: space-between;
   padding: 20px;
   background: var(--hero);
   border-color: var(--hero);
@@ -67,7 +67,8 @@ const formatted = computed(() => new Intl.NumberFormat(locale.value === 'ar' ? '
   font-size: 14px;
 }
 .size-hero .value {
-  font-size: 44px;
+  font-size: 56px;
+  line-height: 1.05;
 }
 .size-hero.link:hover {
   border-color: var(--hero-hover);

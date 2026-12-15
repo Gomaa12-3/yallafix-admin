@@ -84,7 +84,7 @@ Endpoints this app expects (each one is also written above its function in `src/
 | POST | `/api/admin/login` | `{ token, user }`; non-admin accounts get 403 with `code: "not_admin"` |
 | GET | `/api/admin/me` | the logged-in admin, including `idleTimeoutMinutes` (current PRM-11 value); login returns it too |
 | POST | `/api/admin/logout` | 204 |
-| GET | `/api/admin/dashboard?locale=en` | counts and the "needs your action" list |
+| GET | `/api/admin/dashboard` | platform numbers and requests per day for the last 7 days |
 | GET | `/api/admin/search?q=` | quick search (Ctrl+K): up to 5 requests, providers and customers |
 | GET | `/api/admin/nav-counts` | how many items wait in each section (the numbers in the menu) |
 | GET | `/api/admin/applications` | new provider applications |

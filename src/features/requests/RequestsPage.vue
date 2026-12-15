@@ -55,7 +55,8 @@ function clearServerFilters() {
 
 const search = ref('')
 const category = ref('')
-const needsProofOnly = ref(false)
+// The dashboard links here with ?needsProof=1 to show only requests waiting for a proof-of-work record
+const needsProofOnly = ref(useRoute().query.needsProof === '1')
 const showEnded = ref(false)
 
 const all = computed(() => requests.data.value ?? [])
