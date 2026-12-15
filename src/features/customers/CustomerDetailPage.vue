@@ -11,6 +11,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import WarningList from '@/features/common/WarningList.vue'
 
 // One customer: warnings, money owed, recent requests, record and Reinstate (OI-19 proposal).
 const { t } = useI18n()
@@ -132,6 +133,7 @@ async function confirm(reason: string) {
         </div>
 
         <section class="card">
+          <WarningList :warnings="c.warningList" :total="c.warnings" :limit="c.warningLimit" />
           <div class="section">
             <h3><AppIcon name="clock" :size="18" />{{ t('customers.history') }}</h3>
             <ol class="timeline">

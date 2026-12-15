@@ -16,6 +16,9 @@ import type {
   WarrantyClaim,
   FaultClaim,
   InProgressCancellation,
+  MoneyProblem,
+  PayoutRow,
+  WarningRecord,
   ProviderApplication,
   ProviderDetail,
   RequestDetail,
@@ -39,14 +42,14 @@ const photo = (seed: string) => `https://picsum.photos/seed/yf-${seed}/480/360`
 
 // ---------- Categories ----------
 export const categories: Category[] = [
-  { id: 'cat-1', nameEn: 'Plumbing', nameAr: 'سباكة', description: 'Leaks, pipes, heaters and bathroom fittings.', icon: 'droplet', coverPercent: 50, providers: 41, openRequests: 9 },
-  { id: 'cat-2', nameEn: 'Electrical', nameAr: 'كهرباء', description: 'Wiring, sockets, lights and breakers.', icon: 'bolt', coverPercent: 50, providers: 37, openRequests: 7 },
-  { id: 'cat-3', nameEn: 'AC repair', nameAr: 'تصليح تكييف', description: 'Cleaning, gas refill and repair of split units.', icon: 'snow', coverPercent: 40, providers: 26, openRequests: 11 },
-  { id: 'cat-4', nameEn: 'Carpentry', nameAr: 'نجارة', description: 'Doors, cupboards, kitchens and furniture fixes.', icon: 'hammer', coverPercent: 50, providers: 22, openRequests: 5 },
-  { id: 'cat-5', nameEn: 'Painting', nameAr: 'نقاشة', description: 'Interior walls, ceilings and touch-ups.', icon: 'brush', coverPercent: 30, providers: 18, openRequests: 4 },
-  { id: 'cat-6', nameEn: 'Cleaning', nameAr: 'تنظيف', description: 'Deep cleaning of flats after moving or renovation.', icon: 'sparkle', coverPercent: 30, providers: 29, openRequests: 6 },
-  { id: 'cat-7', nameEn: 'Appliance repair', nameAr: 'تصليح أجهزة', description: 'Washing machines, fridges and ovens.', icon: 'tool', coverPercent: 40, providers: 13, openRequests: 0 },
-  { id: 'cat-8', nameEn: 'Pest control', nameAr: 'مكافحة حشرات', description: 'Cockroaches, ants and bed bugs.', icon: 'shield', coverPercent: 30, providers: 0, openRequests: 0 },
+  { id: 'cat-1', nameEn: 'Plumbing', nameAr: 'سباكة', description: 'Leaks, pipes, heaters and bathroom fittings.', icon: 'droplet', sortOrder: 1, coverPercent: 50, providers: 41, openRequests: 9 },
+  { id: 'cat-2', nameEn: 'Electrical', nameAr: 'كهرباء', description: 'Wiring, sockets, lights and breakers.', icon: 'bolt', sortOrder: 2, coverPercent: 50, providers: 37, openRequests: 7 },
+  { id: 'cat-3', nameEn: 'AC repair', nameAr: 'تصليح تكييف', description: 'Cleaning, gas refill and repair of split units.', icon: 'snow', sortOrder: 3, coverPercent: 40, providers: 26, openRequests: 11 },
+  { id: 'cat-4', nameEn: 'Carpentry', nameAr: 'نجارة', description: 'Doors, cupboards, kitchens and furniture fixes.', icon: 'hammer', sortOrder: 4, coverPercent: 50, providers: 22, openRequests: 5 },
+  { id: 'cat-5', nameEn: 'Painting', nameAr: 'نقاشة', description: 'Interior walls, ceilings and touch-ups.', icon: 'brush', sortOrder: 5, coverPercent: 30, providers: 18, openRequests: 4 },
+  { id: 'cat-6', nameEn: 'Cleaning', nameAr: 'تنظيف', description: 'Deep cleaning of flats after moving or renovation.', icon: 'sparkle', sortOrder: 6, coverPercent: 30, providers: 29, openRequests: 6 },
+  { id: 'cat-7', nameEn: 'Appliance repair', nameAr: 'تصليح أجهزة', description: 'Washing machines, fridges and ovens.', icon: 'tool', sortOrder: 7, coverPercent: 40, providers: 13, openRequests: 0 },
+  { id: 'cat-8', nameEn: 'Pest control', nameAr: 'مكافحة حشرات', description: 'Cockroaches, ants and bed bugs.', icon: 'shield', sortOrder: 8, coverPercent: 30, providers: 0, openRequests: 0 },
 ]
 
 // ---------- Applications ----------
@@ -169,7 +172,8 @@ export const addedServices: AddedService[] = [
 // ---------- Providers ----------
 const offer = (category: string, from: number, to: number) => ({ category, priceFrom: from, priceTo: to, deposit: Math.round(from * 0.1) })
 
-export const providers: ProviderDetail[] = [
+type ProviderBase = Omit<ProviderDetail, 'warningList' | 'paused' | 'daysOff' | 'payouts' | 'owes'>
+const providerBase: ProviderBase[] = [
   { id: 'prv-12', name: 'Mona Khaled', city: 'Cairo', categories: ['Electrical'], status: 'active', rating: 4.7, completedJobs: 213, warnings: 1, warningLimit: 3, phone: '+20 111 902 4471', joinedAt: '2026-03-14T10:00:00Z', responseRate: 94, openRequests: 3, reportsCount: 1, missedVisits: 0, services: [offer('Electrical', 200, 1800)], history: [{ at: '2026-03-15T09:00:00Z', text: 'Application approved' }, { at: '2026-09-02T12:30:00Z', text: 'Warning: cancelled on the start date' }] },
   { id: 'prv-3', name: 'Karim Adel', city: 'Cairo', categories: ['Electrical', 'Carpentry'], status: 'active', rating: 4.4, completedJobs: 98, warnings: 0, warningLimit: 3, phone: '+20 109 335 1208', joinedAt: '2026-04-02T10:00:00Z', responseRate: 88, openRequests: 2, reportsCount: 0, missedVisits: 0, services: [offer('Electrical', 180, 1500), offer('Carpentry', 300, 3500)], history: [{ at: '2026-04-03T08:00:00Z', text: 'Application approved' }] },
   { id: 'prv-7', name: 'Hossam Nabil', city: 'Giza', categories: ['Plumbing'], status: 'suspended', rating: 3.6, completedJobs: 57, warnings: 3, warningLimit: 3, phone: '+20 127 664 0915', joinedAt: '2026-05-20T10:00:00Z', responseRate: 61, openRequests: 0, reportsCount: 3, missedVisits: 1, services: [offer('Plumbing', 200, 1200)], history: [{ at: '2026-05-21T10:00:00Z', text: 'Application approved' }, { at: '2026-10-11T14:00:00Z', text: 'Warning limit reached: suspended automatically' }] },
@@ -177,6 +181,68 @@ export const providers: ProviderDetail[] = [
   { id: 'prv-15', name: 'Omar Fawzy', city: 'Cairo', categories: ['AC repair'], status: 'active', rating: 4.2, completedJobs: 76, warnings: 2, warningLimit: 3, phone: '+20 101 846 2257', joinedAt: '2026-06-08T10:00:00Z', responseRate: 79, openRequests: 1, reportsCount: 2, missedVisits: 0, services: [offer('AC repair', 300, 2400)], history: [{ at: '2026-06-09T10:00:00Z', text: 'Application approved' }, { at: '2026-08-19T16:20:00Z', text: 'Warning: no-show on the start date' }, { at: '2026-11-25T11:05:00Z', text: 'Warning: admin warning after a report' }] },
   { id: 'prv-21', name: 'Nour El-Din Hamdy', city: 'Cairo', categories: ['Carpentry'], status: 'active', rating: 4.6, completedJobs: 129, warnings: 1, warningLimit: 3, phone: '+20 128 503 7716', joinedAt: '2026-01-25T10:00:00Z', responseRate: 91, openRequests: 2, reportsCount: 0, missedVisits: 1, services: [offer('Carpentry', 400, 5000)], history: [{ at: '2026-01-26T10:00:00Z', text: 'Application approved' }, { at: ago(2950), text: 'Warning: didn\'t come to #1030 (ended automatically after the grace time)' }] },
   { id: 'prv-4', name: 'Rania Mostafa', city: 'Giza', categories: ['Painting'], status: 'removed', rating: 2.9, completedJobs: 14, warnings: 3, warningLimit: 3, phone: '+20 106 117 4482', joinedAt: '2026-04-29T10:00:00Z', responseRate: 40, openRequests: 0, reportsCount: 5, missedVisits: 0, services: [offer('Painting', 300, 4000)], history: [{ at: '2026-04-30T10:00:00Z', text: 'Application approved' }, { at: '2026-07-14T10:00:00Z', text: 'Removed: work shown in portfolio was not her own' }] },
+]
+
+const warning = (id: string, minutesAgo: number, kind: WarningRecord['kind'], points: number, request: [string, string] | null, issuedBy: string | null = null, reason: string | null = null): WarningRecord => ({
+  id,
+  at: ago(minutesAgo),
+  kind,
+  points,
+  requestId: request?.[0] ?? null,
+  requestRef: request?.[1] ?? null,
+  issuedBy,
+  reason,
+})
+const payout = (id: string, requestId: string, minutesAgo: number, customerPayment: number, deductions: number, status: PayoutRow['status']): PayoutRow => {
+  const commission = Math.floor(customerPayment * 0.1)
+  return { id, requestId, requestRef: `#${Number(requestId.slice(2))}`, at: ago(minutesAgo), customerPayment, commission, deductions, amount: customerPayment - commission - deductions, status }
+}
+const dayIn = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)
+
+const providerExtras: Record<string, Partial<ProviderDetail>> = {
+  'prv-12': {
+    warningList: [warning('w-12', 140_000, 'providerCancelled', 1, ['r-0990', '#990'])],
+    daysOff: [{ from: dayIn(9), to: dayIn(11) }],
+    payouts: [payout('set-88', 'r-1038', 1290, 1070, 0, 'sent'), payout('set-71', 'r-0997', 9000, 640, 150, 'sent')],
+  },
+  'prv-3': { payouts: [payout('set-90', 'r-1028', 1470, 150, 0, 'open')] },
+  'prv-7': {
+    warningList: [
+      warning('w-31', 7860, 'providerStoppedWork', 2, ['r-1032', '#1032']),
+      warning('w-22', 80_000, 'providerCancelled', 1, ['r-0950', '#950']),
+    ],
+    payouts: [payout('set-64', 'r-0941', 95_000, 900, 0, 'failed')],
+  },
+  'prv-9': { paused: true, payouts: [payout('set-86', 'r-1019', 4000, 1500, 0, 'sent')] },
+  'prv-15': {
+    warningList: [
+      warning('w-27', 28_000, 'adminWarning', 1, ['r-1001', '#1001'], 'Haneen', 'Rude to the customer in the chat'),
+      warning('w-19', 160_000, 'providerNoShow', 1, ['r-0962', '#962']),
+    ],
+    payouts: [payout('set-85', 'r-1036', 3990, 1200, 0, 'sent')],
+  },
+  'prv-21': {
+    warningList: [warning('w-30', 2950, 'providerNoShow', 1, ['r-1030', '#1030'])],
+    owes: [{ id: 'own-4', requestId: 'r-1030', requestRef: '#1030', kind: 'startDateCharge', amount: 150, recovered: 0, since: ago(2950) }],
+    daysOff: [{ from: dayIn(3), to: dayIn(3) }],
+    payouts: [payout('set-87', 'r-1024', 5200, 2400, 0, 'failed')],
+  },
+  'prv-4': {
+    warningList: [
+      warning('w-9', 210_000, 'adminWarning', 1, null, 'Haneen', 'Portfolio photos copied from the internet'),
+      warning('w-8', 230_000, 'providerCancelled', 1, ['r-0811', '#811']),
+      warning('w-7', 250_000, 'providerCancelled', 1, ['r-0790', '#790']),
+    ],
+  },
+}
+
+export const providers: ProviderDetail[] = providerBase.map((item) => ({ warningList: [], paused: false, daysOff: [], payouts: [], owes: [], ...item, ...providerExtras[item.id] }))
+
+// ---------- Money out: refused payouts (UC-S07 A2) and refunds (UC-S06 A2) ----------
+export const moneyProblems: MoneyProblem[] = [
+  { kind: 'payout', id: 'set-87', providerId: 'prv-21', providerName: 'Nour El-Din Hamdy', requestId: 'r-1024', requestRef: '#1024', amount: 2160, reason: 'accountClosed', failedAt: ago(5180), attempts: 1, accountUpdatedAt: ago(600), status: 'failed' },
+  { kind: 'payout', id: 'set-64', providerId: 'prv-7', providerName: 'Hossam Nabil', requestId: 'r-0941', requestRef: '#941', amount: 810, reason: 'accountRefused', failedAt: ago(94_000), attempts: 2, accountUpdatedAt: null, status: 'failed' },
+  { kind: 'refund', id: 'ref-12', customerId: 'cus-11', customerName: 'Nada Ibrahim', requestId: 'r-1033', requestRef: '#1033', amount: 35, reason: 'cardClosed', failedAt: ago(5900), attempts: 1, status: 'refused' },
 ]
 
 // ---------- Requests ----------
@@ -200,11 +266,12 @@ function request(partial: Partial<RequestDetail> & Pick<RequestDetail, 'id' | 'r
     materials: [],
     timeline: [{ at: ago(1000), text: 'Request sent', by: 'Customer' }],
     chat: [],
-    photos: { before: [], after: [] },
+    photos: { before: [], after: [], stop: [] },
     warrantyDays: null,
     proofOfWork: null,
     endReason: null,
     noShow: null,
+    stoppedWork: null,
     ...partial,
   }
 }
@@ -215,8 +282,8 @@ export const requests: RequestDetail[] = [
   request({ id: 'r-1049', ref: '#1049', category: 'Electrical', customerName: 'Laila Sherif', providerName: 'Karim Adel', providerId: 'prv-3', status: 'accepted', createdAt: ago(300), flags: ['report'], timeline: [{ at: ago(300), text: 'Request sent', by: 'Customer' }, { at: ago(280), text: 'Accepted', by: 'Karim Adel' }, { at: ago(270), text: 'Deposit paid (EGP 18)', by: 'Customer' }] }),
   request({ id: 'r-1047', ref: '#1047', category: 'Electrical', customerName: 'Mahmoud Reda', providerName: 'Mona Khaled', providerId: 'prv-12', status: 'traveling', createdAt: ago(500) }),
   request({ id: 'r-1045', ref: '#1045', category: 'Painting', customerName: 'Heba Samy', providerName: 'Karim Adel', providerId: 'prv-3', status: 'accepted', createdAt: ago(800), deadlineAt: inMinutes(25), payments: { deposit: 40, depositStatus: 'waiting', finalFee: null, commission: null, cancellationCharge: null } }),
-  request({ id: 'r-1042', ref: '#1042', category: 'Carpentry', customerName: 'Ayman Lotfy', providerName: 'Nour El-Din Hamdy', providerId: 'prv-21', status: 'inProgress', createdAt: ago(1400), flags: ['unpaidFee'], materials: [{ name: 'Hinges (4)', price: 120, whatsappConfirmed: true }, { name: 'MDF board', price: 300, whatsappConfirmed: true }], photos: { before: [photo('rq-1042-b1'), photo('rq-1042-b2')], after: [] }, chat: chatSample }),
-  request({ id: 'r-1040', ref: '#1040', category: 'Cleaning', customerName: 'Rana Wagdy', providerName: 'Salma Tarek', providerId: 'prv-9', status: 'inProgress', createdAt: ago(1600), flags: ['materialsUnconfirmed'], materials: [{ name: 'Strong detergent', price: 180, whatsappConfirmed: false }], photos: { before: [photo('rq-1040-b1')], after: [] } }),
+  request({ id: 'r-1042', ref: '#1042', category: 'Carpentry', customerName: 'Ayman Lotfy', providerName: 'Nour El-Din Hamdy', providerId: 'prv-21', status: 'inProgress', createdAt: ago(1400), flags: ['unpaidFee'], materials: [{ name: 'Hinges (4)', price: 120, whatsappConfirmed: true }, { name: 'MDF board', price: 300, whatsappConfirmed: true }], photos: { before: [photo('rq-1042-b1'), photo('rq-1042-b2')], after: [], stop: [] }, chat: chatSample }),
+  request({ id: 'r-1040', ref: '#1040', category: 'Cleaning', customerName: 'Rana Wagdy', providerName: 'Salma Tarek', providerId: 'prv-9', status: 'inProgress', createdAt: ago(1600), flags: ['materialsUnconfirmed'], materials: [{ name: 'Strong detergent', price: 180, whatsappConfirmed: false }], photos: { before: [photo('rq-1040-b1')], after: [], stop: [] } }),
   request({
     id: 'r-1038',
     ref: '#1038',
@@ -229,7 +296,7 @@ export const requests: RequestDetail[] = [
     needsProof: true,
     payments: { deposit: 25, depositStatus: 'paid', finalFee: 850, commission: 85, cancellationCharge: null },
     materials: [{ name: 'Sink trap and hoses', price: 220, whatsappConfirmed: true }],
-    photos: { before: [photo('rq-1038-b1'), photo('rq-1038-b2')], after: [photo('rq-1038-a1'), photo('rq-1038-a2')] },
+    photos: { before: [photo('rq-1038-b1'), photo('rq-1038-b2')], after: [photo('rq-1038-a1'), photo('rq-1038-a2')], stop: [] },
     warrantyDays: 30,
     chat: chatSample,
     timeline: [
@@ -243,8 +310,8 @@ export const requests: RequestDetail[] = [
       { at: ago(1300), text: 'Final fee paid (EGP 850)', by: 'Customer' },
     ],
   }),
-  request({ id: 'r-1036', ref: '#1036', category: 'AC repair', customerName: 'Nada Ibrahim', providerName: 'Omar Fawzy', providerId: 'prv-15', status: 'completed', createdAt: ago(4000), reviewed: true, payments: { deposit: 30, depositStatus: 'paid', finalFee: 1200, commission: 120, cancellationCharge: null }, photos: { before: [photo('rq-1036-b1')], after: [photo('rq-1036-a1')] }, warrantyDays: 60, proofOfWork: { result: 'verified', note: 'Photos and receipt match the agreed work.', recordedAt: ago(3000), recordedBy: 'Haneen' } }),
-  request({ id: 'r-1035', ref: '#1035', category: 'Electrical', customerName: 'Walid Saeed', providerName: 'Karim Adel', providerId: 'prv-3', status: 'cancelled', createdAt: ago(5000), payments: { deposit: 18, depositStatus: 'refunded', finalFee: null, commission: null, cancellationCharge: null } }),
+  request({ id: 'r-1036', ref: '#1036', category: 'AC repair', customerName: 'Nada Ibrahim', providerName: 'Omar Fawzy', providerId: 'prv-15', status: 'completed', createdAt: ago(4000), reviewed: true, payments: { deposit: 30, depositStatus: 'paid', finalFee: 1200, commission: 120, cancellationCharge: null }, photos: { before: [photo('rq-1036-b1')], after: [photo('rq-1036-a1')], stop: [] }, warrantyDays: 60, proofOfWork: { result: 'verified', note: 'Photos and receipt match the agreed work.', recordedAt: ago(3000), recordedBy: 'Haneen', partialPayment: null } }),
+  request({ id: 'r-1035', ref: '#1035', category: 'Electrical', customerName: 'Walid Saeed', providerName: 'Karim Adel', providerId: 'prv-3', status: 'cancelled', createdAt: ago(5000), endReason: 'customerBeforeTravel', payments: { deposit: 18, depositStatus: 'refunded', finalFee: null, commission: null, cancellationCharge: null } }),
   // OI-22: the provider never left; the system ended the job after the grace time (PRM-22)
   request({
     id: 'r-1030',
@@ -307,8 +374,35 @@ export const requests: RequestDetail[] = [
     payments: { deposit: 35, depositStatus: 'paid', finalFee: null, commission: null, cancellationCharge: null },
     noShow: { kind: 'customer', visitStart: ago(9400), visitEnd: ago(9280), endedAt: ago(9370), endedBy: 'provider', warning: { n: 1, limit: 4 }, charge: { amount: 150, status: 'removed' }, depositCarriedOver: false, appealId: 'apl-1' },
   }),
-  request({ id: 'r-1033', ref: '#1033', category: 'Cleaning', customerName: 'Yasmin Adly', providerName: 'Salma Tarek', providerId: 'prv-9', status: 'expired', createdAt: ago(6000), payments: { deposit: 35, depositStatus: 'refunded', finalFee: null, commission: null, cancellationCharge: null } }),
-  request({ id: 'r-1031', ref: '#1031', category: 'Plumbing', customerName: 'Fady Nagy', providerName: 'Hossam Nabil', providerId: 'prv-7', status: 'rejected', createdAt: ago(7000), payments: { deposit: 20, depositStatus: 'refunded', finalFee: null, commission: null, cancellationCharge: null } }),
+  // UC-P24 / UC-A18 A4: the provider stopped a job In Progress; a fault case opened and the admin decides any partial payment
+  request({
+    id: 'r-1032',
+    ref: '#1032',
+    category: 'Plumbing',
+    customerName: 'Nada Ibrahim',
+    providerName: 'Hossam Nabil',
+    providerId: 'prv-7',
+    status: 'cancelled',
+    createdAt: ago(8600),
+    scheduledFor: ago(8000),
+    needsProof: true,
+    endReason: 'providerStoppedWork',
+    payments: { deposit: 20, depositStatus: 'paid', finalFee: null, commission: null, cancellationCharge: null },
+    materials: [{ name: 'Mixer tap', price: 380, whatsappConfirmed: true }],
+    photos: { before: [photo('rq-1032-b1'), photo('rq-1032-b2')], after: [], stop: [photo('rq-1032-s1'), photo('rq-1032-s2')] },
+    stoppedWork: { maxPartialPayment: 600 },
+    timeline: [
+      { at: ago(8600), text: 'Request sent', by: 'Customer' },
+      { at: ago(8580), text: 'Accepted', by: 'Hossam Nabil' },
+      { at: ago(8570), text: 'Deposit paid (EGP 20)', by: 'Customer' },
+      { at: ago(8040), text: 'Traveling', by: 'Hossam Nabil' },
+      { at: ago(7990), text: 'Work started, 2 before photos', by: 'Hossam Nabil' },
+      { at: ago(7950), text: 'Material approved and confirmed on WhatsApp (Mixer tap)', by: 'Customer' },
+      { at: ago(7860), text: 'Stopped the job, 2 stop photos. Double warning recorded; fault case opened', by: 'Hossam Nabil' },
+    ],
+  }),
+  request({ id: 'r-1033', ref: '#1033', category: 'Cleaning', customerName: 'Yasmin Adly', providerName: 'Salma Tarek', providerId: 'prv-9', status: 'expired', createdAt: ago(6000), endReason: 'noAnswer', payments: { deposit: 35, depositStatus: 'refunded', finalFee: null, commission: null, cancellationCharge: null } }),
+  request({ id: 'r-1031', ref: '#1031', category: 'Plumbing', customerName: 'Fady Nagy', providerName: 'Hossam Nabil', providerId: 'prv-7', status: 'rejected', createdAt: ago(7000), endReason: 'outsideArea', payments: { deposit: 20, depositStatus: 'refunded', finalFee: null, commission: null, cancellationCharge: null } }),
 ]
 
 // ---------- Reports and fault claims ----------
@@ -488,6 +582,7 @@ const customer = (partial: Partial<CustomerDetail> & Pick<CustomerDetail, 'id' |
   balances: [],
   recentRequests: [],
   history: [{ at: '2026-06-01T10:00:00Z', text: 'Account created' }],
+  warningList: [],
   ...partial,
 })
 
@@ -501,6 +596,12 @@ export const customers: CustomerDetail[] = [
     requestsCount: 9,
     phone: '+20 114 662 0581',
     joinedAt: '2026-04-11T10:00:00Z',
+    warningList: [
+      warning('cw-14', 2600, 'customerCancellation', 1, ['r-1029', '#1029']),
+      warning('cw-11', 33_000, 'customerUnpaidFee', 1, ['r-1002', '#1002']),
+      warning('cw-7', 83_000, 'customerCancellation', 1, ['r-0954', '#954']),
+      warning('cw-3', 190_000, 'customerCancellation', 1, ['r-0870', '#870']),
+    ],
     balances: [{ id: 'bal-2', requestId: 'r-1029', requestRef: '#1029', kind: 'cancellationCharge', amount: 520, since: ago(2700) }],
     recentRequests: [{ id: 'r-1029', ref: '#1029', category: 'Electrical', status: 'cancelled', createdAt: ago(3200) }],
     history: [
@@ -511,11 +612,11 @@ export const customers: CustomerDetail[] = [
       { at: ago(2600), text: 'Warning: cancellation invoice not paid. Warning limit reached: suspended automatically' },
     ],
   }),
-  customer({ id: 'cus-4', name: 'Rana Wagdy', warnings: 1, requestsCount: 6, phone: '+20 122 980 4413', openRequests: 1, recentRequests: [{ id: 'r-1040', ref: '#1040', category: 'Cleaning', status: 'cancelled', createdAt: ago(1600) }] }),
-  customer({ id: 'cus-2', name: 'Ayman Lotfy', warnings: 1, outstandingBalance: 420, requestsCount: 4, phone: '+20 109 115 7302', balances: [{ id: 'bal-1', requestId: 'r-1042', requestRef: '#1042', kind: 'unpaidFee', amount: 420, since: ago(48) }], recentRequests: [{ id: 'r-1042', ref: '#1042', category: 'Carpentry', status: 'inProgress', createdAt: ago(1400) }] }),
-  customer({ id: 'cus-9', name: 'Sherif Kamal', warnings: 1, outstandingBalance: 150, balances: [{ id: 'bal-3', requestId: 'r-1028', requestRef: '#1028', kind: 'cancellationCharge', amount: 150, since: ago(1479) }], history: [{ at: '2026-03-02T10:00:00Z', text: 'Account created' }, { at: ago(1479), text: 'Warning: customer not here (#1028), travel compensation EGP 150' }, { at: ago(300), text: 'Asked Platform Admin to check the no-show (#1028)' }], requestsCount: 12, city: 'Giza', phone: '+20 111 407 2290', recentRequests: [{ id: 'r-1038', ref: '#1038', category: 'Plumbing', status: 'completed', createdAt: ago(2600) }] }),
+  customer({ id: 'cus-4', name: 'Rana Wagdy', warnings: 1, warningList: [warning('cw-12', 9370, 'customerNoShow', 1, ['r-1026', '#1026'])], requestsCount: 6, phone: '+20 122 980 4413', openRequests: 1, recentRequests: [{ id: 'r-1040', ref: '#1040', category: 'Cleaning', status: 'cancelled', createdAt: ago(1600) }] }),
+  customer({ id: 'cus-2', name: 'Ayman Lotfy', warnings: 1, warningList: [warning('cw-15', 48, 'customerUnpaidFee', 1, ['r-1042', '#1042'])], outstandingBalance: 420, requestsCount: 4, phone: '+20 109 115 7302', balances: [{ id: 'bal-1', requestId: 'r-1042', requestRef: '#1042', kind: 'unpaidFee', amount: 420, since: ago(48) }], recentRequests: [{ id: 'r-1042', ref: '#1042', category: 'Carpentry', status: 'inProgress', createdAt: ago(1400) }] }),
+  customer({ id: 'cus-9', name: 'Sherif Kamal', warnings: 1, warningList: [warning('cw-16', 1479, 'customerNoShow', 1, ['r-1028', '#1028'])], outstandingBalance: 150, balances: [{ id: 'bal-3', requestId: 'r-1028', requestRef: '#1028', kind: 'cancellationCharge', amount: 150, since: ago(1479) }], history: [{ at: '2026-03-02T10:00:00Z', text: 'Account created' }, { at: ago(1479), text: 'Warning: customer not here (#1028), travel compensation EGP 150' }, { at: ago(300), text: 'Asked Platform Admin to check the no-show (#1028)' }], requestsCount: 12, city: 'Giza', phone: '+20 111 407 2290', recentRequests: [{ id: 'r-1038', ref: '#1038', category: 'Plumbing', status: 'completed', createdAt: ago(2600) }] }),
   customer({ id: 'cus-11', name: 'Nada Ibrahim', requestsCount: 5, phone: '+20 127 338 6604', recentRequests: [{ id: 'r-1036', ref: '#1036', category: 'AC repair', status: 'completed', createdAt: ago(4000) }] }),
-  customer({ id: 'cus-14', name: 'Hala Fouad', status: 'suspended', warnings: 4, requestsCount: 7, city: 'Alexandria', phone: '+20 155 204 8817', history: [{ at: '2026-05-02T10:00:00Z', text: 'Account created' }, { at: ago(9000), text: 'Warning limit reached: suspended automatically' }] }),
+  customer({ id: 'cus-14', name: 'Hala Fouad', status: 'suspended', warnings: 4, warningList: [warning('cw-6', 9000, 'customerCancellation', 1, ['r-0978', '#978']), warning('cw-5', 40_000, 'customerNoShow', 1, ['r-0931', '#931']), warning('cw-4', 90_000, 'customerCancellation', 1, ['r-0880', '#880']), warning('cw-2', 150_000, 'customerUnpaidFee', 1, ['r-0812', '#812'])], requestsCount: 7, city: 'Alexandria', phone: '+20 155 204 8817', history: [{ at: '2026-05-02T10:00:00Z', text: 'Account created' }, { at: ago(9000), text: 'Warning limit reached: suspended automatically' }] }),
 ]
 
 // More everyday customers, so the list is long enough to need "Load more"
@@ -530,6 +631,7 @@ FIRST.forEach((first, index) => {
       city: CITIES[index % CITIES.length],
       requestsCount: 1 + ((index * 7) % 11),
       warnings: index % 9 === 4 ? 1 : 0,
+      warningList: index % 9 === 4 ? [warning(`cw-g${index}`, 20_000 + index * 900, 'customerCancellation', 1, null)] : [],
       phone: `+20 1${(index * 3) % 3}${(index * 7) % 10} ${String(200 + index * 29).padStart(3, '0')} ${String(1000 + index * 371).slice(-4)}`,
     }),
   )

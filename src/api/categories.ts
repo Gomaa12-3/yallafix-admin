@@ -8,7 +8,7 @@ import type { Category, CategoryInput } from './types'
 export async function listCategories(): Promise<Category[]> {
   if (USE_MOCK) {
     await delay()
-    return clone(categories)
+    return clone(categories).sort((a, b) => a.sortOrder - b.sortOrder)
   }
   return (await http.get<Category[]>('/admin/categories')).data
 }
@@ -23,7 +23,7 @@ export async function createCategory(input: CategoryInput): Promise<Category> {
   if (USE_MOCK) {
     await delay(700)
     if (nameTaken(input)) throw new ApiError(422, 'name_taken', 'Name taken', { nameEn: 'name_taken' })
-    const created: Category = { ...input, id: `cat-${Date.now()}`, providers: 0, openRequests: 0 }
+    const created: Category = { ...input, id: `cat-${Date.now()}`, sortOrder: Math.max(0, ...categories.map((c) => c.sortOrder)) + 1, providers: 0, openRequests: 0 }
     categories.push(created)
     logActivity('categories', 'categoryCreated', created.nameEn, null, { name: 'categories' })
     return clone(created)
@@ -58,4 +58,21 @@ export async function deleteCategory(id: string): Promise<void> {
     return
   }
   await http.delete(`/admin/categories/${id}`)
+}
+
+// PUT /api/admin/categories/order  { ids: string[] }  every category id, in the new order -> Category[]
+// Sets service_categories.sort_order (the order on the landing page and in category lists).
+// 409 "order_changed" if a category was added or deleted meanwhile: reload and try again.
+export async function reorderCategories(ids: string[]): Promise<Category[]> {
+  if (USE_MOCK) {
+    await delay(500)
+    const known = new Set(categories.map((c) => c.id))
+    if (ids.length !== known.size || ids.some((id) => !known.has(id))) throw new ApiError(409, 'order_changed', 'Order changed')
+    ids.forEach((id, index) => {
+      categories.find((c) => c.id === id)!.sortOrder = index + 1
+    })
+    logActivity('categories', 'categoriesReordered', categories.find((c) => c.id === ids[0])!.nameEn, null, { name: 'categories' })
+    return listCategories()
+  }
+  return (await http.put<Category[]>('/admin/categories/order', { ids })).data
 }

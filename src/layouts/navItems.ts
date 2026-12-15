@@ -50,6 +50,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { name: 'unpaidFees', labelKey: 'nav.unpaidFees', icon: 'cash', count: 'unpaidFees' },
       { name: 'cancellations', labelKey: 'nav.cancellations', icon: 'receipt', count: 'cancellations' },
+      { name: 'payouts', labelKey: 'nav.payouts', icon: 'wallet', count: 'payouts' },
     ],
   },
   {

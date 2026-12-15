@@ -48,6 +48,9 @@ export type IconName =
   | 'monitor'
   | 'sortAsc'
   | 'sortDesc'
+  | 'wallet'
+  | 'arrowUp'
+  | 'arrowDown'
 
 defineProps<{ name: IconName; size?: number }>()
 
@@ -91,6 +94,9 @@ const paths: Record<IconName, string[]> = {
   clock: ['M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18', 'M12 7v5l3 3'],
   tool: ['M7 10h3V7L6.5 3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1-3 3l-6-6a6 6 0 0 1-8-8z'],
   user: ['M12 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8', 'M5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2'],
+  wallet: ['M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z', 'M4 7l10-3.5V7', 'M16 13.5h.01'],
+  arrowUp: ['M12 19V5', 'M5 12l7-7 7 7'],
+  arrowDown: ['M12 5v14', 'M19 12l-7 7-7-7'],
   receipt: ['M6 3h12v18l-3-2-3 2-3-2-3 2z', 'M9 8h6', 'M9 12h6', 'M9 16h3'],
   sort: ['M8 9l4-4 4 4', 'M8 15l4 4 4-4'],
   sun: ['M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8', 'M12 2v2', 'M12 20v2', 'M4.9 4.9l1.4 1.4', 'M17.7 17.7l1.4 1.4', 'M2 12h2', 'M20 12h2', 'M4.9 19.1l1.4-1.4', 'M17.7 6.3l1.4-1.4'],

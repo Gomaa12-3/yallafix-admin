@@ -133,18 +133,19 @@ Returns the same `user` object. Used when the app opens with a saved token.
 The numbers next to the menu items: how many things wait for an admin in each section. The app asks on every page change, every minute, and after each decision, so keep it cheap (counts only).
 
 ```json
-{ "applications": 5, "requests": 1, "reports": 4, "disputes": 2, "reviews": 3, "unpaid_fees": 1, "cancellations": 1 }
+{ "applications": 5, "requests": 2, "reports": 4, "disputes": 2, "reviews": 3, "unpaid_fees": 1, "cancellations": 1, "payouts": 3 }
 ```
 
 | Field | Counts |
 | --- | --- |
 | `applications` | Provider applications and new services waiting for review |
-| `requests` | Completed requests without a proof-of-work record |
+| `requests` | Completed requests, and requests the provider stopped In Progress, without a proof-of-work record |
 | `reports` | Reports under review plus open fault claims |
 | `disputes` | Open customer-not-here appeals plus open warranty refusals |
 | `reviews` | Flagged and new reviews |
 | `unpaid_fees` | Open unpaid fee cases |
 | `cancellations` | In-progress cancellations waiting for a charge |
+| `payouts` | Payouts the gateway refused (`failed`) plus refunds it refused (`refused`) |
 
 ### GET `/admin/search?q=1042`
 
@@ -228,7 +229,24 @@ The list item plus:
 - `response_rate` (percent), `open_requests`, `reports_count`;
 - `missed_visits`: jobs the system ended as "Provider didn't come" (OI-22);
 - `services[]`;
-- `history[]` (`{ at, text }`, oldest first).
+- `history[]` (`{ at, text }`, oldest first);
+- `warning_list[]`: see "Warnings" below;
+- `paused`: `true` when the provider paused new requests;
+- `days_off[]`: upcoming days off, `{ from, to }` as `yyyy-mm-dd` (UC-P33, `provider_days_off`);
+- `payouts[]`: latest settlements, newest first, `{ id, request_id, request_ref, at, customer_payment, commission, deductions, amount, status }`. `status` is `open`, `sent` or `failed`. All amounts come from the server (UC-S07);
+- `owes[]`: open balances the provider owes, `{ id, request_id, request_ref, kind: startDateCharge, amount, recovered, since }`. `recovered` is the sum of `settlement_deductions` so far (BR-R49).
+
+#### Warnings (`warnings` + `warning_kinds`)
+
+`warnings` on the list item is the total of points from the view `user_warning_points`. `warning_list[]` is every warning, newest first:
+
+```json
+{ "id": "w-31", "at": "…", "kind": "providerStoppedWork", "points": 2, "request_id": "r-1032", "request_ref": "#1032", "issued_by": null, "reason": null }
+```
+
+- `kind` is one of `providerCancelled`, `providerStoppedWork`, `providerNoShow`, `adminWarning`, `customerCancellation`, `customerUnpaidFee`, `customerNoShow`.
+- `points` is the weight from `warning_kinds` (stopping a job In Progress is 2, BR-R50). The app never adds points up; it shows `warnings` as the total.
+- `issued_by` is the admin's name, or `null` when the system gave it. `reason` is the admin's text, if any.
 
 ### POST `/admin/providers/{id}/status`
 
@@ -257,7 +275,8 @@ The list item plus:
 - `phone`, `joined_at`, `open_requests`;
 - `balances[]` (`{ id, request_id, request_ref, kind: unpaidFee | cancellationCharge, amount, since }`);
 - `recent_requests[]`;
-- `history[]`.
+- `history[]`;
+- `warning_list[]`: same shape as for providers (section 5).
 
 ### POST `/admin/customers/{id}/reinstate`
 
@@ -291,7 +310,13 @@ The answer is an array of `RequestSummary`:
 
 - `deadline_at` is the end of the response window or the deposit window, if one is running.
 - `flags` can contain `unpaidFee`, `report` and `materialsUnconfirmed`.
-- `end_reason` is `providerNoShow` (OI-22), `customerNoShow` (OI-21) or `null`.
+- `end_reason` is the code from `request_end_reasons`. It is set for every `rejected`, `expired` and `cancelled` request and `null` otherwise, and it must belong to the status:
+
+| Status | Codes |
+| --- | --- |
+| `rejected` | `notAvailable`, `outsideArea`, `notMyWork`, `declinedOther` (UC-P14) |
+| `expired` | `noAnswer` (UC-S01), `depositNotPaid` (UC-S02) |
+| `cancelled` | `customerBeforeTravel`, `customerTraveling`, `customerInProgress` (UC-C14); `providerCancelled`, `providerStoppedWork`, `providerSuspended`, `providerRemoved`, `providerAtFault` (UC-P24, UC-A08, UC-A10, UC-A26); `providerNoShow` (OI-22), `customerNoShow` (OI-21) |
 
 ### GET `/admin/requests/{id}`
 
@@ -302,9 +327,10 @@ The summary plus:
 - `materials[]` (`name`, `price`, `whatsapp_confirmed`);
 - `timeline[]` (`at`, `text`, `by`);
 - `chat[]`: read only, `from` is `customer`, `provider` or `system`;
-- `photos` (`before[]`, `after[]`);
+- `photos` (`before[]`, `after[]`, `stop[]`): `stop` holds the photos taken when the provider stopped In Progress (UC-P24);
 - `warranty_days`;
-- `proof_of_work`;
+- `proof_of_work` (`result`, `note`, `recorded_at`, `recorded_by`, `partial_payment`);
+- `stopped_work`: `{ "max_partial_payment": 600 }` when the provider stopped the job In Progress, otherwise `null`;
 - `no_show`.
 
 `no_show` is filled when the visit didn't happen:
@@ -330,10 +356,12 @@ The summary plus:
 ### POST `/admin/requests/{id}/proof-of-work` (UC-A18)
 
 ```json
-{ "result": "verified", "note": "Photos and receipt match the agreed work." }
+{ "result": "verified", "note": "Photos and receipt match the agreed work.", "partial_payment": null }
 ```
 
-`result` is `verified` or `discrepancy`. A note is required for `discrepancy`. The record can't be edited later (`409 already_recorded`). Activity: `proofRecorded` (requests).
+- `result` is `verified` or `discrepancy`. A note is required for `discrepancy`. The record can't be edited later (`409 already_recorded`). Activity: `proofRecorded` (requests).
+- Allowed for `completed` requests and for requests with `stopped_work` (UC-A18 A4). Those wait in `nav-counts.requests` too.
+- `partial_payment` (whole pounds) is sent only for a stopped job: what the provider is paid for the partial work, `0` by default. `422` with field `partial_payment: too_high` above `stopped_work.max_partial_payment`. The server pays it through the next settlement (UC-S07). For other requests send `null`.
 
 ### POST `/admin/requests/{id}/reviewed`
 
@@ -449,6 +477,36 @@ Requests the customer cancelled while the work was In Progress. Each one has the
 - The kept deposit is never subtracted from the amount (BR-R13).
 - Activity: `chargeInvoiced` (cancellations).
 
+### GET `/admin/money-problems` (UC-S07 A2, UC-S06 A2)
+
+Payouts and refunds the payment gateway refused, still-failed first, then oldest first. Each item has `kind`:
+
+```json
+{ "kind": "payout", "id": "set-87", "provider_id": "prv-21", "provider_name": "Nour El-Din Hamdy",
+  "request_id": "r-1024", "request_ref": "#1024", "amount": 2160, "reason": "accountClosed",
+  "failed_at": "…", "attempts": 1, "account_updated_at": "…", "status": "failed" }
+```
+
+```json
+{ "kind": "refund", "id": "ref-12", "customer_id": "cus-11", "customer_name": "Nada Ibrahim",
+  "request_id": "r-1033", "request_ref": "#1033", "amount": 35, "reason": "cardClosed",
+  "failed_at": "…", "attempts": 1, "status": "refused" }
+```
+
+- Payout `reason`: `accountClosed`, `accountRefused`, `other`. `status`: `failed`, `retrying`, `sent`.
+- Refund `reason`: `cardClosed`, `gatewayRefused`, `other`. `status`: `refused`, `retrying`, `sent`.
+- `account_updated_at` is when the provider changed the payout account after the failure (UC-P30), or `null`.
+- Keep sent items for a few days so the "Retried" tab shows what happened.
+
+### POST `/admin/payouts/{id}/retry` and POST `/admin/refunds/{id}/retry`
+
+No body. Returns the item with `status: retrying` and `attempts` + 1.
+
+- The server makes a new `settlements` or `payments` row with a new idempotency key; the failed row is never changed. Money can't go out twice.
+- `409 account_not_updated` for a payout while `account_updated_at` is `null`.
+- `409 already_retrying` if another admin retried first.
+- Activity: `payoutRetried` / `refundRetried` (payouts).
+
 ---
 
 ## 10. Disputes (OI-21, OI-16)
@@ -531,10 +589,13 @@ All disputes share these fields: `id`, `request_id`, `request_ref`, `category`, 
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET | `/admin/categories` | `[{ id, name_en, name_ar, description, icon, cover_percent, providers, open_requests }]` |
+| GET | `/admin/categories` | `[{ id, name_en, name_ar, description, icon, cover_percent, sort_order, providers, open_requests }]`, sorted by `sort_order` |
 | POST | `/admin/categories` | `{ name_en, name_ar, description, icon, cover_percent }`. `422 name_taken`. Activity `categoryCreated` |
 | PUT | `/admin/categories/{id}` | Same body. Activity `categoryUpdated` |
 | DELETE | `/admin/categories/{id}` | `409 in_use` while providers or open requests use it. Activity `categoryDeleted` |
+| PUT | `/admin/categories/order` | `{ ids: [...] }`: every category id in the new order. Sets `service_categories.sort_order` (landing page and lists). Returns the sorted list. `409 order_changed` if the ids don't match the current categories. Activity `categoriesReordered` |
+
+A new category goes to the end (`sort_order` = highest + 1).
 
 `icon` is a key from the app's icon set (`plumbing`, `electrical`, `ac`, …), not a URL.
 
@@ -620,7 +681,7 @@ Admins can't edit a review or a rating.
 }
 ```
 
-- `area` is `applications`, `providers`, `customers`, `requests`, `reports`, `disputes`, `fees`, `cancellations`, `categories`, `reviews`, `rules` or `agreements`.
+- `area` is `applications`, `providers`, `customers`, `requests`, `reports`, `disputes`, `fees`, `cancellations`, `payouts`, `categories`, `reviews`, `rules` or `agreements`.
 - `link` is the admin app page for the record. Set it to `null` when there is nothing to open.
 - `search` matches the target and the detail.
 
@@ -636,3 +697,5 @@ Admins can't edit a review or a rating.
 | Codes of the open-issue notes OI-20, OI-21, OI-22. They clash with section 8 of the use cases document. | Used as written in the notes |
 | A provider misses the repair date an admin set on a warranty claim | Nothing happens automatically yet. Suggested: the case comes back to the admin's Disputes list, and the admin can warn or suspend. |
 | Is the 48-hour appeal window a business rule? | Fixed 48 hours |
+| The activity diagrams propose PRM-22 for a payment due window (DI-02). The app already uses PRM-22 and PRM-23 as placeholders above. | Not added. When the team decides, the new rule only needs a row in `GET /admin/rules` |
+| The partial-work payment limit for a stopped job (UC-A18 A4) | `stopped_work.max_partial_payment` comes from the server; the team decides how it is worked out (for example the service's highest price) |

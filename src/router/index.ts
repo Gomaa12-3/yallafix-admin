@@ -32,6 +32,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'reports', name: 'reports', component: () => import('@/features/reports/ReportsPage.vue'), meta: { titleKey: 'nav.reports', section: 'reports' } },
       { path: 'unpaid-fees', name: 'unpaidFees', component: () => import('@/features/fees/UnpaidFeesPage.vue'), meta: { titleKey: 'nav.unpaidFees', section: 'unpaidFees' } },
       { path: 'cancellation-charges', name: 'cancellations', component: () => import('@/features/cancellations/CancellationsPage.vue'), meta: { titleKey: 'nav.cancellations', section: 'cancellations' } },
+      { path: 'payouts', name: 'payouts', component: () => import('@/features/payouts/PayoutsPage.vue'), meta: { titleKey: 'nav.payouts', section: 'payouts' } },
       { path: 'categories', name: 'categories', component: () => import('@/features/categories/CategoriesPage.vue'), meta: { titleKey: 'nav.categories', section: 'categories' } },
       { path: 'reviews', name: 'reviews', component: () => import('@/features/reviews/ReviewsPage.vue'), meta: { titleKey: 'nav.reviews', section: 'reviews' } },
       { path: 'analytics', name: 'analytics', component: () => import('@/features/analytics/AnalyticsPage.vue'), meta: { titleKey: 'nav.analytics', section: 'analytics' } },

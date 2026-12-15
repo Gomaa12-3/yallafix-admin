@@ -42,6 +42,7 @@ export interface NavCounts {
   reviews: number // flagged and new reviews
   unpaidFees: number // open cases
   cancellations: number // waiting for a charge
+  payouts: number // failed payouts and refused refunds
 }
 
 export interface DashboardData {
@@ -126,7 +127,92 @@ export interface ProviderDetail extends ProviderSummary {
   services: ServiceOffer[]
   history: { at: string; text: string }[]
   missedVisits: number // times the system ended a job as "Provider didn't come" (OI-22)
+  warningList: WarningRecord[] // newest first; warnings = their points (view user_warning_points)
+  paused: boolean // the provider paused new requests
+  daysOff: { from: string; to: string }[] // upcoming days off (UC-P33), dates only
+  payouts: PayoutRow[] // latest settlements (UC-S07), newest first
+  owes: ProviderOwed[] // open balances the provider owes, taken from the next payouts (BR-R49)
 }
+
+// ---------- Warnings (warnings + lookup warning_kinds with a weight, FR-34, FR-54) ----------
+
+export type WarningKind =
+  | 'providerCancelled' // cancelled before work started (UC-P25)
+  | 'providerStoppedWork' // stopped a job In Progress: weight 2 (BR-R50)
+  | 'providerNoShow' // didn't come (OI-22)
+  | 'adminWarning' // given by an admin after a report (UC-A23)
+  | 'customerCancellation' // cancellation charge (UC-C16)
+  | 'customerUnpaidFee' // unpaid final fee covered (UC-A24)
+  | 'customerNoShow' // not here (OI-21)
+
+export interface WarningRecord {
+  id: string
+  at: string
+  kind: WarningKind
+  points: number // weight of the kind, set by the server
+  requestId: string | null
+  requestRef: string | null
+  issuedBy: string | null // admin name, null = given by the system
+  reason: string | null
+}
+
+// ---------- Money out (settlements, refunds) ----------
+
+export type PayoutStatus = 'open' | 'sent' | 'failed'
+
+export interface PayoutRow {
+  id: string
+  requestId: string
+  requestRef: string
+  at: string
+  customerPayment: number
+  commission: number
+  deductions: number
+  amount: number // what was or will be sent
+  status: PayoutStatus
+}
+
+export interface ProviderOwed {
+  id: string
+  requestId: string
+  requestRef: string
+  kind: 'startDateCharge' // PRM-05
+  amount: number
+  recovered: number // already taken from payouts (settlement_deductions)
+  since: string
+}
+
+// A payout the gateway refused (UC-S07 A2) or a refund it refused (UC-S06 A2)
+export interface PayoutProblem {
+  kind: 'payout'
+  id: string
+  providerId: string
+  providerName: string
+  requestId: string
+  requestRef: string
+  amount: number
+  reason: 'accountClosed' | 'accountRefused' | 'other'
+  failedAt: string
+  attempts: number
+  accountUpdatedAt: string | null // the provider changed the payout account after the failure; retry only then
+  status: 'failed' | 'retrying' | 'sent'
+}
+
+export interface RefundProblem {
+  kind: 'refund'
+  id: string
+  customerId: string
+  customerName: string
+  requestId: string
+  requestRef: string
+  amount: number
+  reason: 'cardClosed' | 'gatewayRefused' | 'other'
+  failedAt: string
+  attempts: number
+  status: 'refused' | 'retrying' | 'sent'
+}
+
+export type MoneyProblem = PayoutProblem | RefundProblem
 
 // ---------- Requests (UC-A16 to UC-A18) ----------
 
@@ -144,9 +230,22 @@ export interface RequestSummary {
   needsProof: boolean
   reviewed: boolean
   flags: ('unpaidFee' | 'report' | 'materialsUnconfirmed')[]
-  // Why a Cancelled request ended, when it was a no-show (OI-21, OI-22); null otherwise
-  endReason: 'providerNoShow' | 'customerNoShow' | null
+  // Why a Rejected, Expired or Cancelled request ended (lookup request_end_reasons, keyed by status); null while it is open or Completed
+  endReason: EndReason | null
 }
+
+// request_end_reasons: each code belongs to one ending status, so a reason always matches the status
+export const END_REASONS = {
+  rejected: ['notAvailable', 'outsideArea', 'notMyWork', 'declinedOther'], // UC-P14
+  expired: ['noAnswer', 'depositNotPaid'], // UC-S01, UC-S02
+  cancelled: [
+    'customerBeforeTravel', 'customerTraveling', 'customerInProgress', // UC-C14
+    'providerCancelled', 'providerStoppedWork', 'providerSuspended', 'providerRemoved', 'providerAtFault', // UC-P24, UC-A08, UC-A10, UC-A26
+    'providerNoShow', 'customerNoShow', // OI-22, OI-21
+  ],
+} as const
+
+export type EndReason = (typeof END_REASONS)[keyof typeof END_REASONS][number]
 
 export interface RequestDetail extends RequestSummary {
   providerId: string
@@ -156,9 +255,12 @@ export interface RequestDetail extends RequestSummary {
   materials: { name: string; price: number; whatsappConfirmed: boolean }[]
   timeline: { at: string; text: string; by: string }[]
   chat: { from: 'customer' | 'provider' | 'system'; text: string; at: string }[]
-  photos: { before: string[]; after: string[] }
+  photos: { before: string[]; after: string[]; stop: string[] } // stop photos: the provider stopped In Progress (UC-P24)
   warrantyDays: number | null
-  proofOfWork: { result: 'verified' | 'discrepancy'; note: string; recordedAt: string; recordedBy: string } | null
+  // partialPayment: only when the provider stopped In Progress (UC-A18 A4): what the provider is paid for the partial work
+  proofOfWork: { result: 'verified' | 'discrepancy'; note: string; recordedAt: string; recordedBy: string; partialPayment: number | null } | null
+  // Set by the server when the provider stopped In Progress: the most the admin may pay for the partial work
+  stoppedWork: { maxPartialPayment: number } | null
   noShow: NoShowRecord | null
 }
 
@@ -309,6 +411,7 @@ export interface Category {
   description: string
   icon: string
   coverPercent: number // PRM-19
+  sortOrder: number // order on the landing page and in category lists (service_categories.sort_order)
   providers: number
   openRequests: number
 }
@@ -458,13 +561,14 @@ export interface CustomerDetail extends CustomerSummary {
   joinedAt: string
   openRequests: number
   balances: { id: string; requestId: string; requestRef: string; kind: 'unpaidFee' | 'cancellationCharge'; amount: number; since: string }[]
+  warningList: WarningRecord[] // newest first
   recentRequests: { id: string; ref: string; category: string; status: RequestStatus; createdAt: string }[]
   history: { at: string; text: string }[]
 }
 
 // ---------- Activity log (every admin action is logged with who, when and why: BR-R29, POL-NEU-04) ----------
 
-export type ActivityArea = 'applications' | 'providers' | 'customers' | 'requests' | 'reports' | 'fees' | 'cancellations' | 'categories' | 'reviews' | 'rules' | 'agreements' | 'disputes'
+export type ActivityArea = 'applications' | 'providers' | 'customers' | 'requests' | 'reports' | 'fees' | 'cancellations' | 'categories' | 'reviews' | 'rules' | 'agreements' | 'disputes' | 'payouts'
 
 export type ActivityAction =
   | 'applicationApproved'
@@ -490,6 +594,9 @@ export type ActivityAction =
   | 'categoryCreated'
   | 'categoryUpdated'
   | 'categoryDeleted'
+  | 'categoriesReordered'
+  | 'payoutRetried'
+  | 'refundRetried'
   | 'reviewKept'
   | 'reviewRemoved'
   | 'rulesSaved'

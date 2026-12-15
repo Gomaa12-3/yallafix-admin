@@ -18,7 +18,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 const { t, locale } = useI18n()
 const { dateTime } = useFormat()
 
-const areas: ActivityArea[] = ['applications', 'providers', 'customers', 'requests', 'reports', 'disputes', 'fees', 'cancellations', 'categories', 'reviews', 'rules', 'agreements']
+const areas: ActivityArea[] = ['applications', 'providers', 'customers', 'requests', 'reports', 'disputes', 'fees', 'cancellations', 'payouts', 'categories', 'reviews', 'rules', 'agreements']
 const filters = reactive<ActivityFilters>({ area: '', admin: '', search: '', from: '', to: '' })
 const today = localDateInput()
 // Only ask the server once the dates make sense

@@ -39,19 +39,23 @@ export async function getRequest(id: string): Promise<RequestDetail> {
   return (await http.get<RequestDetail>(`/admin/requests/${id}`)).data
 }
 
-// POST /api/admin/requests/{id}/proof-of-work  { result, note }  (can't be edited after saving)
-export async function recordProofOfWork(id: string, result: 'verified' | 'discrepancy', note: string): Promise<void> {
+// POST /api/admin/requests/{id}/proof-of-work  { result, note, partial_payment }  (can't be edited after saving)
+// partialPayment is sent only when the provider stopped the job In Progress (UC-A18 A4), otherwise null.
+// 422 field "partialPayment": "too_high" when it is above stoppedWork.maxPartialPayment. The server pays it through UC-S07.
+export async function recordProofOfWork(id: string, result: 'verified' | 'discrepancy', note: string, partialPayment: number | null = null): Promise<void> {
   if (USE_MOCK) {
     await delay(700)
     const found = requests.find((item) => item.id === id)
     if (!found) throw new ApiError(404, 'not_found', 'Not found')
     if (found.proofOfWork) throw new ApiError(409, 'already_recorded', 'Already recorded')
-    found.proofOfWork = { result, note, recordedAt: ago(0), recordedBy: ADMIN_NAME }
+    const paid = found.stoppedWork ? (partialPayment ?? 0) : null
+    if (found.stoppedWork && paid !== null && (paid < 0 || paid > found.stoppedWork.maxPartialPayment)) throw new ApiError(422, 'invalid', 'Invalid', { partialPayment: 'too_high' })
+    found.proofOfWork = { result, note, recordedAt: ago(0), recordedBy: ADMIN_NAME, partialPayment: paid }
     found.needsProof = false
     logActivity('requests', 'proofRecorded', found.ref, note || null, { name: 'requestDetail', params: { id } })
     return
   }
-  await http.post(`/admin/requests/${id}/proof-of-work`, { result, note })
+  await http.post(`/admin/requests/${id}/proof-of-work`, { result, note, partialPayment })
 }
 
 // POST /api/admin/requests/{id}/reviewed  { finding }

@@ -11,6 +11,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import WarningList from '@/features/common/WarningList.vue'
 
 // One provider: record, services and the three admin actions (UC-A08, UC-A09, UC-A10)
 type Action = 'suspend' | 'reinstate' | 'remove'
@@ -26,6 +27,9 @@ watch(id, provider.run, { immediate: true })
 
 const p = computed(() => provider.data.value)
 const notFound = computed(() => provider.errorStatus.value === 404)
+
+const payoutTone = (status: 'open' | 'sent' | 'failed') => (status === 'sent' ? 'success' : status === 'failed' ? 'danger' : 'info')
+const dayRange = (range: { from: string; to: string }) => (range.from === range.to ? date(range.from) : t('providers.dayRange', { from: date(range.from), to: date(range.to) }))
 
 const tone = (status: ProviderStatus) => (status === 'active' ? 'success' : status === 'suspended' ? 'warning' : 'neutral')
 
@@ -83,6 +87,7 @@ async function confirm(reason: string) {
           <p class="meta">{{ p.categories.join(', ') }} · {{ p.city }}</p>
         </div>
         <div class="head-side">
+          <StatusPill v-if="p.paused && p.status === 'active'" tone="neutral" :label="t('providers.paused')" />
           <StatusPill :tone="tone(p.status)" :label="t(`status.${p.status}`)" />
           <div v-if="p.status !== 'removed'" class="buttons">
             <button v-if="p.status === 'active'" type="button" class="btn" @click="action = 'suspend'">{{ t('providers.suspend') }}</button>
@@ -158,9 +163,74 @@ async function confirm(reason: string) {
               </div>
             </dl>
           </div>
+          <div class="section">
+            <h3><AppIcon name="calendar" :size="18" />{{ t('providers.availability') }}</h3>
+            <p v-if="p.paused" class="note">
+              <AppIcon name="clock" :size="18" />
+              {{ t('providers.pausedNote') }}
+            </p>
+            <p v-if="p.daysOff.length === 0" class="muted plain">{{ t('providers.noDaysOff') }}</p>
+            <ul v-else class="rows">
+              <li v-for="range in p.daysOff" :key="range.from">
+                <span>{{ t('providers.dayOff') }}</span>
+                <strong>{{ dayRange(range) }}</strong>
+              </li>
+            </ul>
+          </div>
+          <div class="section">
+            <h3><AppIcon name="wallet" :size="18" />{{ t('providers.payouts') }}</h3>
+            <p v-if="p.payouts.length === 0" class="muted plain">{{ t('providers.noPayouts') }}</p>
+            <div v-else class="table-wrap">
+              <table class="mini">
+                <caption class="sr-only">{{ t('providers.payouts') }}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{{ t('providers.payoutRequest') }}</th>
+                    <th scope="col" class="end">{{ t('providers.customerPaid') }}</th>
+                    <th scope="col" class="end">{{ t('providers.commission') }}</th>
+                    <th scope="col" class="end">{{ t('providers.deducted') }}</th>
+                    <th scope="col" class="end">{{ t('providers.payoutAmount') }}</th>
+                    <th scope="col">{{ t('providers.payoutStatus') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="row in p.payouts" :key="row.id">
+                    <td>
+                      <RouterLink :to="{ name: 'requestDetail', params: { id: row.requestId } }" class="num">{{ row.requestRef }}</RouterLink>
+                      <small class="muted block">{{ date(row.at) }}</small>
+                    </td>
+                    <td class="end num">{{ money(row.customerPayment) }}</td>
+                    <td class="end num">{{ money(row.commission) }}</td>
+                    <td class="end num">{{ row.deductions ? money(row.deductions) : '—' }}</td>
+                    <td class="end num"><strong>{{ money(row.amount) }}</strong></td>
+                    <td><StatusPill :tone="payoutTone(row.status)" :label="t(`providers.payoutStatuses.${row.status}`)" /></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <RouterLink v-if="p.payouts.some((row) => row.status === 'failed')" :to="{ name: 'payouts' }" class="link-row">{{ t('providers.seeFailed') }}</RouterLink>
+          </div>
+          <div class="section">
+            <h3><AppIcon name="receipt" :size="18" />{{ t('providers.owes') }}</h3>
+            <p v-if="p.owes.length === 0" class="muted plain">{{ t('providers.owesNothing') }}</p>
+            <template v-else>
+              <p class="muted plain small">{{ t('providers.owesNote') }}</p>
+              <ul class="rows">
+                <li v-for="o in p.owes" :key="o.id">
+                  <span>
+                    {{ t(`providers.owedKinds.${o.kind}`) }} ·
+                    <RouterLink :to="{ name: 'requestDetail', params: { id: o.requestId } }" class="num">{{ o.requestRef }}</RouterLink>
+                    <small class="muted block">{{ t('providers.recovered', { done: money(o.recovered), total: money(o.amount) }) }}</small>
+                  </span>
+                  <strong class="num">{{ money(o.amount - o.recovered) }}</strong>
+                </li>
+              </ul>
+            </template>
+          </div>
         </section>
 
         <section class="card">
+          <WarningList :warnings="p.warningList" :total="p.warnings" :limit="p.warningLimit" />
           <div class="section">
             <h3><AppIcon name="clipboard" :size="18" />{{ t('providers.history') }}</h3>
             <ol class="timeline">
@@ -292,5 +362,62 @@ h1 {
 .ltr {
   unicode-bidi: plaintext;
   text-align: start;
+}
+.muted {
+  color: var(--text-muted);
+}
+.plain {
+  margin: 0;
+}
+.small {
+  font-size: 13px;
+}
+.block {
+  display: block;
+}
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.rows li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.table-wrap {
+  overflow-x: auto;
+}
+.mini {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.mini th,
+.mini td {
+  padding: 8px;
+  text-align: start;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.mini th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.mini .end {
+  text-align: end;
+}
+.link-row {
+  justify-self: start;
+  font-weight: 600;
+  font-size: 14px;
 }
 </style>

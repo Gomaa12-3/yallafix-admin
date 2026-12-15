@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { getRequest, markReviewed, recordProofOfWork } from '@/api/requests'
+import { ApiError } from '@/api/http'
 import type { RequestStatus } from '@/api/types'
 import { useAsync } from '@/composables/useAsync'
 import { useFormat } from '@/composables/useFormat'
@@ -31,21 +32,42 @@ const tone = (status: RequestStatus) =>
 const unconfirmed = computed(() => (r.value?.materials ?? []).some((m) => !m.whatsappConfirmed))
 
 // ----- Proof of work -----
-const proof = reactive({ result: '' as '' | 'verified' | 'discrepancy', note: '' })
-const proofErrors = reactive({ result: '', note: '' })
+// A record can be made for a Completed job, or for a job the provider stopped In Progress (UC-A18 A4)
+const stopped = computed(() => r.value?.stoppedWork ?? null)
+const canRecordProof = computed(() => r.value?.status === 'completed' || !!stopped.value)
+const photoKinds = computed(() => (stopped.value || r.value?.photos.stop.length ? (['before', 'stop'] as const) : (['before', 'after'] as const)))
+const hasPhotos = computed(() => !!r.value && photoKinds.value.some((kind) => r.value!.photos[kind].length > 0))
+
+const proof = reactive({ result: '' as '' | 'verified' | 'discrepancy', note: '', partialPayment: '0' })
+const proofErrors = reactive({ result: '', note: '', partialPayment: '' })
 const savingProof = ref(false)
+
+// The amount is the admin's decision; the server checks it against stoppedWork.maxPartialPayment and pays it (UC-S07)
+function partialAmount(): number | null {
+  if (!stopped.value) return null
+  const text = proof.partialPayment.trim()
+  if (!/^\d+$/.test(text)) return NaN
+  return Number(text)
+}
 
 async function saveProof() {
   proofErrors.result = proof.result ? '' : t('requests.proofExplain')
   proofErrors.note = proof.result === 'discrepancy' && proof.note.trim().length < 5 ? t('requests.proofNoteRequired') : ''
-  if (proofErrors.result || proofErrors.note || !r.value) return
+  const amount = partialAmount()
+  proofErrors.partialPayment = ''
+  if (stopped.value) {
+    if (amount === null || Number.isNaN(amount)) proofErrors.partialPayment = t('requests.partialWhole')
+    else if (amount > stopped.value.maxPartialPayment) proofErrors.partialPayment = t('requests.partialTooHigh', { max: money(stopped.value.maxPartialPayment) })
+  }
+  if (proofErrors.result || proofErrors.note || proofErrors.partialPayment || !r.value) return
   savingProof.value = true
   try {
-    await recordProofOfWork(r.value.id, proof.result as 'verified' | 'discrepancy', proof.note.trim())
+    await recordProofOfWork(r.value.id, proof.result as 'verified' | 'discrepancy', proof.note.trim(), amount)
     toast.show(t('requests.proofSaved'))
     await request.run()
-  } catch {
-    toast.show(t('common.actionFailed'), 'error')
+  } catch (error) {
+    if (error instanceof ApiError && error.fieldErrors.partialPayment && stopped.value) proofErrors.partialPayment = t('requests.partialTooHigh', { max: money(stopped.value.maxPartialPayment) })
+    else toast.show(t('common.actionFailed'), 'error')
   } finally {
     savingProof.value = false
   }
@@ -97,6 +119,9 @@ async function confirmChecked() {
             <span class="num">{{ r.ref }}</span> · {{ r.category }}
           </h1>
           <p class="meta">{{ dateTime(r.createdAt) }}</p>
+          <p v-if="r.endReason" class="meta reason">
+            {{ t('requests.endedBecause') }} <strong>{{ t(`requests.endReasons.${r.endReason}`) }}</strong>
+          </p>
         </div>
         <div class="head-side">
           <StatusPill v-if="r.reviewed" tone="success" :label="t('requests.checked')" />
@@ -188,9 +213,9 @@ async function confirmChecked() {
 
             <div class="section">
               <h3><AppIcon name="photo" :size="18" />{{ t('requests.photos') }}</h3>
-              <p v-if="!r.photos.before.length && !r.photos.after.length" class="muted plain">{{ t('requests.noPhotos') }}</p>
+              <p v-if="!hasPhotos" class="muted plain">{{ t('requests.noPhotos') }}</p>
               <template v-else>
-                <div v-for="kind in ['before', 'after'] as const" :key="kind" class="photo-group">
+                <div v-for="kind in photoKinds" :key="kind" class="photo-group">
                   <p class="group-label">{{ t(`requests.${kind}`) }}</p>
                   <div v-if="r.photos[kind].length" class="photos">
                     <PhotoTile v-for="(src, index) in r.photos[kind]" :key="src" :src="src" :alt="t('requests.photoAlt', { kind: t(`requests.${kind}`), n: index + 1 })" />
@@ -212,14 +237,21 @@ async function confirmChecked() {
                     <template v-if="r.proofOfWork.note"> — {{ r.proofOfWork.note }}</template>
                   </span>
                 </p>
+                <p v-if="r.proofOfWork.partialPayment !== null" class="plain">
+                  {{ t('requests.partialDecided') }} <strong class="num">{{ money(r.proofOfWork.partialPayment) }}</strong>
+                </p>
                 <p class="muted plain small">
                   <AppIcon name="lock" :size="14" />
                   {{ t('requests.proofRecorded', { name: r.proofOfWork.recordedBy, date: date(r.proofOfWork.recordedAt) }) }}
                 </p>
               </template>
-              <p v-else-if="r.status !== 'completed'" class="muted plain">{{ t('requests.proofNotYet') }}</p>
+              <p v-else-if="!canRecordProof" class="muted plain">{{ t('requests.proofNotYet') }}</p>
               <form v-else class="proof-form" novalidate @submit.prevent="saveProof">
-                <p class="muted plain">{{ t('requests.proofExplain') }}</p>
+                <p v-if="stopped" class="note warning">
+                  <AppIcon name="alert" :size="18" />
+                  {{ t('requests.stoppedExplain') }}
+                </p>
+                <p class="muted plain">{{ stopped ? t('requests.proofExplainStopped') : t('requests.proofExplain') }}</p>
                 <fieldset class="choices" :aria-invalid="!!proofErrors.result">
                   <legend class="sr-only">{{ t('requests.proof') }}</legend>
                   <label class="choice">
@@ -237,6 +269,21 @@ async function confirmChecked() {
                     </span>
                   </label>
                 </fieldset>
+                <div v-if="stopped" class="field">
+                  <label for="partial-pay">{{ t('requests.partialLabel') }}</label>
+                  <div class="money-input">
+                    <input
+                      id="partial-pay"
+                      v-model="proof.partialPayment"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      :aria-invalid="!!proofErrors.partialPayment"
+                      :aria-describedby="proofErrors.partialPayment ? 'partial-pay-error partial-pay-hint' : 'partial-pay-hint'"
+                    />
+                  </div>
+                  <p id="partial-pay-hint" class="hint">{{ t('requests.partialHint', { max: money(stopped.maxPartialPayment) }) }}</p>
+                  <p v-if="proofErrors.partialPayment" id="partial-pay-error" class="field-error">{{ proofErrors.partialPayment }}</p>
+                </div>
                 <div class="field">
                   <label for="proof-note">{{ t('requests.proofNote') }}</label>
                   <textarea id="proof-note" v-model="proof.note" rows="3" :aria-invalid="!!proofErrors.note" :aria-describedby="proofErrors.note ? 'proof-note-error' : undefined" />
@@ -335,6 +382,20 @@ h1 {
 }
 .meta {
   margin: 4px 0 0;
+  color: var(--text-muted);
+}
+.meta.reason strong {
+  color: var(--text);
+}
+.money-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 220px;
+}
+.hint {
+  margin: 0;
+  font-size: 13px;
   color: var(--text-muted);
 }
 .head-side {

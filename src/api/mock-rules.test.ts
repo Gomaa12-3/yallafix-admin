@@ -244,3 +244,61 @@ describe('provider did not come (OI-22)', () => {
     expect(board.find((r) => r.id === 'r-1030')!.endReason).toBe('providerNoShow')
   })
 })
+
+describe('things from the class diagram and ERD', () => {
+  it('every ended request has an end reason that belongs to its status (request_end_reasons)', async () => {
+    const { END_REASONS } = await import('./types')
+    const board = await listRequests({ providerId: '', customer: '', from: '', to: '' })
+    for (const r of board) {
+      if (r.status === 'rejected' || r.status === 'expired' || r.status === 'cancelled') {
+        expect(r.endReason).not.toBeNull()
+        expect((END_REASONS[r.status] as readonly string[]).includes(r.endReason!)).toBe(true)
+      } else expect(r.endReason).toBeNull()
+    }
+  })
+
+  it('warning points on the record match the total from the server (user_warning_points)', async () => {
+    const { getProvider } = await import('./providers')
+    const { getCustomer } = await import('./customers')
+    for (const id of ['prv-12', 'prv-7', 'prv-15', 'prv-21', 'prv-4']) {
+      const p = await getProvider(id)
+      expect(p.warningList.reduce((sum, w) => sum + w.points, 0)).toBe(p.warnings)
+    }
+    const stopped = (await getProvider('prv-7')).warningList.find((w) => w.kind === 'providerStoppedWork')!
+    expect(stopped.points).toBe(2) // BR-R50: stopping In Progress counts double
+    const c = await getCustomer('cus-7')
+    expect(c.warningList.reduce((sum, w) => sum + w.points, 0)).toBe(c.warnings)
+  })
+
+  it('a stopped job takes a partial payment no higher than the server allows (UC-A18 A4)', async () => {
+    const { getRequest, recordProofOfWork } = await import('./requests')
+    const before = await getRequest('r-1032')
+    expect(before.stoppedWork).toEqual({ maxPartialPayment: 600 })
+    expect(before.photos.stop.length).toBeGreaterThan(0)
+    await rejects(recordProofOfWork('r-1032', 'discrepancy', 'Tap left loose', 900), 422, 'invalid')
+    await recordProofOfWork('r-1032', 'discrepancy', 'Tap left loose', 200)
+    const after = await getRequest('r-1032')
+    expect(after.proofOfWork).toMatchObject({ result: 'discrepancy', partialPayment: 200 })
+    expect(after.needsProof).toBe(false)
+  })
+
+  it('a failed payout can be retried only after the provider changes the account', async () => {
+    const { listMoneyProblems, retryPayout, retryRefund } = await import('./payouts')
+    await rejects(retryPayout('set-64'), 409, 'account_not_updated')
+    const retried = await retryPayout('set-87')
+    expect(retried).toMatchObject({ status: 'retrying', attempts: 2 })
+    await rejects(retryPayout('set-87'), 409, 'already_retrying')
+    await retryRefund('ref-12')
+    const open = (await listMoneyProblems()).filter((m) => m.status === 'failed' || m.status === 'refused')
+    expect(open.map((m) => m.id)).toEqual(['set-64'])
+  })
+
+  it('categories keep the order the admin sets (service_categories.sort_order)', async () => {
+    const { listCategories, reorderCategories } = await import('./categories')
+    const ids = (await listCategories()).map((c) => c.id)
+    const flipped = [ids[1]!, ids[0]!, ...ids.slice(2)]
+    expect((await reorderCategories(flipped)).map((c) => c.id)).toEqual(flipped)
+    expect((await listCategories()).map((c) => c.id)).toEqual(flipped)
+    await rejects(reorderCategories(flipped.slice(1)), 409, 'order_changed')
+  })
+})

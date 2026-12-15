@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { listRequests, type RequestFilters } from '@/api/requests'
 import { listProviderOptions } from '@/api/providers'
-import type { RequestStatus, RequestSummary } from '@/api/types'
+import type { EndReason, RequestStatus, RequestSummary } from '@/api/types'
 import { useAsync } from '@/composables/useAsync'
 import { useFormat } from '@/composables/useFormat'
 import PageHeader from '@/components/ui/PageHeader.vue'
@@ -22,6 +22,10 @@ const router = useRouter()
 
 // Provider, customer and dates are filtered by the server and kept in the address,
 // so a filtered view can be bookmarked or shared with another admin.
+// Reasons that point to a problem stand out; ordinary endings stay grey
+const reasonTone = (reason: EndReason) =>
+  reason === 'providerNoShow' || reason === 'providerStoppedWork' || reason === 'providerAtFault' ? 'danger' : reason === 'customerNoShow' ? 'warning' : 'neutral'
+
 const q = (key: string) => (typeof route.query[key] === 'string' ? (route.query[key] as string) : '')
 const serverFilters = reactive<RequestFilters>({ providerId: q('provider'), customer: q('customer'), from: q('from'), to: q('to') })
 const dateError = computed(() => !!serverFilters.from && !!serverFilters.to && serverFilters.from > serverFilters.to)
@@ -167,7 +171,7 @@ const endedTone = (status: RequestStatus) => (status === 'cancelled' ? 'danger' 
                 {{ t('requests.ends', { time: timeLeft(r.deadlineAt) }) }}
               </span>
               <span v-if="r.flags.length || r.needsProof || r.endReason || (r.status === 'completed' && !r.reviewed)" class="tags">
-                <StatusPill v-if="r.endReason" :tone="r.endReason === 'providerNoShow' ? 'danger' : 'warning'" :label="t(`requests.endReasons.${r.endReason}`)" />
+                <StatusPill v-if="r.endReason" :tone="reasonTone(r.endReason)" :label="t(`requests.endReasons.${r.endReason}`)" />
                 <StatusPill v-for="flag in r.flags" :key="flag" :tone="flag === 'materialsUnconfirmed' ? 'warning' : 'danger'" :label="t(`requests.flags.${flag}`)" />
                 <StatusPill v-if="r.needsProof" tone="info" :label="t('requests.needsProof')" />
                 <StatusPill v-else-if="r.status === 'completed' && !r.reviewed" tone="neutral" :label="t('requests.notChecked')" />

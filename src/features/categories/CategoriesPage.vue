@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { createCategory, deleteCategory, listCategories, updateCategory } from '@/api/categories'
+import { createCategory, deleteCategory, listCategories, reorderCategories, updateCategory } from '@/api/categories'
 import type { Category, CategoryInput } from '@/api/types'
 import { ApiError } from '@/api/http'
 import { useAsync } from '@/composables/useAsync'
@@ -65,6 +65,29 @@ async function save() {
   }
 }
 
+// ----- Order (service_categories.sort_order: the landing page and every category list use it) -----
+const moving = ref(false)
+const moveMessage = ref('')
+async function move(index: number, step: -1 | 1) {
+  const current = categories.data.value
+  const target = index + step
+  if (!current || moving.value || target < 0 || target >= current.length) return
+  const next = [...current]
+  const [item] = next.splice(index, 1)
+  next.splice(target, 0, item!)
+  categories.data.value = next // show it at once; the server's answer replaces it
+  moving.value = true
+  try {
+    categories.data.value = await reorderCategories(next.map((c) => c.id))
+    moveMessage.value = t('categories.moved', { name: displayName(item!), n: target + 1 })
+  } catch {
+    toast.show(t('categories.orderFailed'), 'error')
+    await categories.run()
+  } finally {
+    moving.value = false
+  }
+}
+
 // ----- Delete -----
 const deleting = ref<Category | null>(null)
 const deleteBusy = ref(false)
@@ -95,6 +118,7 @@ async function confirmDelete() {
         {{ t('categories.add') }}
       </button>
     </PageHeader>
+    <p v-if="list.length > 1" class="order-note">{{ t('categories.orderNote') }}</p>
 
     <div v-if="categories.error.value && !categories.data.value" class="card">
       <StateMessage kind="error" :title="t('common.errorTitle')" :body="t('common.errorBody')" :action-label="t('common.retry')" @action="categories.run()" />
@@ -108,6 +132,7 @@ async function confirmDelete() {
     <ul v-else class="grid">
       <li v-for="(category, index) in list" :key="category.id" class="cat card rise" :style="{ '--i': index }">
         <div class="cat-head">
+          <span class="position tnum" :aria-label="t('categories.position', { n: index + 1 })">{{ index + 1 }}</span>
           <span class="cat-icon"><CategoryIcon :name="category.icon" /></span>
           <div class="cat-names">
             <h2>{{ displayName(category) }}</h2>
@@ -133,9 +158,19 @@ async function confirmDelete() {
             {{ t('categories.delete') }}
             <span class="sr-only">{{ displayName(category) }}</span>
           </button>
+          <span class="order">
+            <button type="button" class="btn btn-sm btn-ghost icon-btn" :disabled="index === 0 || moving" :aria-label="t('categories.moveEarlier', { name: displayName(category) })" :title="t('categories.moveEarlier', { name: displayName(category) })" @click="move(index, -1)">
+              <AppIcon name="arrowUp" :size="16" />
+            </button>
+            <button type="button" class="btn btn-sm btn-ghost icon-btn" :disabled="index === list.length - 1 || moving" :aria-label="t('categories.moveLater', { name: displayName(category) })" :title="t('categories.moveLater', { name: displayName(category) })" @click="move(index, 1)">
+              <AppIcon name="arrowDown" :size="16" />
+            </button>
+          </span>
         </div>
       </li>
     </ul>
+
+    <p class="sr-only" role="status" aria-live="polite">{{ moveMessage }}</p>
 
     <AppDialog :open="formOpen" :title="editing ? t('categories.editTitle', { name: displayName(editing) }) : t('categories.createTitle')" wide @close="formOpen = false">
       <form id="category-form" class="form" novalidate @submit.prevent="save">
@@ -257,8 +292,35 @@ async function confirmDelete() {
 }
 .cat-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: auto;
+}
+.order {
+  display: inline-flex;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+.icon-btn {
+  min-width: 40px;
+  padding-inline: 8px;
+}
+.position {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 650;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}
+.order-note {
+  margin: -8px 0 0;
+  font-size: 14px;
+  color: var(--text-muted);
 }
 .danger-text {
   color: var(--danger);
