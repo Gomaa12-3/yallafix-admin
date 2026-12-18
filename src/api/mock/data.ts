@@ -43,6 +43,9 @@ export function mockDashboard(): DashboardData {
       day.setDate(day.getDate() - (6 - index))
       return { date: day.toISOString().slice(0, 10), requests }
     }),
+    expiringSoon: [],
+    moneyThisWeek: { deposits: 6420, finalFees: 48350, commission: 4835, weekStart: '' },
+    nearLimit: [],
     generatedAt: new Date().toISOString(),
   }
 }

@@ -48,8 +48,39 @@ export interface NavCounts {
 export interface DashboardData {
   counts: DashboardCounts
   // Requests created per day for the last 7 days, oldest first, the last one is today (so far)
-  last7Days: { date: string; requests: number }[]
+  last7Days: TrendPoint[]
+  // Requests whose answer window (PRM-03) or deposit window (PRM-02) ends within the next hour, soonest first (UC-A16 A1)
+  expiringSoon: ExpiringRequest[]
+  // Money in since Saturday, worked out by the server (whole pounds). Commission = platform share of the final fees paid.
+  moneyThisWeek: { deposits: number; finalFees: number; commission: number; weekStart: string }
+  // Active providers and customers one warning away from suspension (PRM-06 / PRM-20), most warnings first
+  nearLimit: NearLimitPerson[]
   generatedAt: string // ISO date
+}
+
+export type TrendPeriod = 'week' | 'month' | 'year'
+
+// week: the last 7 days; month: the last 30 days; year: the last 12 months (date = first day of each month). Oldest first.
+export interface TrendPoint {
+  date: string // yyyy-mm-dd
+  requests: number
+}
+
+export interface ExpiringRequest {
+  id: string
+  ref: string
+  category: string
+  providerName: string
+  kind: 'answer' | 'deposit' // waiting for the provider to answer, or for the customer to pay the deposit
+  deadlineAt: string
+}
+
+export interface NearLimitPerson {
+  id: string
+  role: 'provider' | 'customer'
+  name: string
+  warnings: number
+  limit: number
 }
 
 // ---------- Applications (UC-A02 to UC-A07) and added services (UC-A28) ----------

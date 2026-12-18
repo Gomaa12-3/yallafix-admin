@@ -128,6 +128,24 @@ Returns the same `user` object. Used when the app opens with a saved token.
 - `last_7_days`: requests created per day for the last 7 days, oldest first. The last entry is today so far (Cairo days). The dashboard draws it as a small line.
 - What waits for an admin is not on the dashboard any more: the menu numbers show it (`/admin/nav-counts`).
 
+### Dashboard extras (inside GET `/admin/dashboard`)
+
+```json
+{
+  "expiring_soon": [{ "id": "r-1051", "ref": "#1051", "category": "AC repair", "provider_name": "Omar Fawzy", "kind": "answer", "deadline_at": "…" }],
+  "money_this_week": { "deposits": 6420, "final_fees": 48350, "commission": 4835, "week_start": "2026-12-12" },
+  "near_limit": [{ "id": "cus-4", "role": "customer", "name": "Rana Wagdy", "warnings": 3, "limit": 4 }]
+}
+```
+
+- `expiring_soon`: requests whose answer window (PRM-03, `kind: answer`) or deposit window (PRM-02, `kind: deposit`) ends in the next hour, soonest first (UC-A16 A1).
+- `money_this_week`: whole pounds paid since Saturday (`week_start`, Cairo time). `commission` is the platform share of the final fees paid. The server works these out; the app only shows them.
+- `near_limit`: active providers and customers one warning away from automatic suspension (PRM-06, PRM-20), most warnings first.
+
+### GET `/admin/dashboard/trend?period=week|month|year`
+
+`[{ "date": "2026-12-18", "requests": 51 }]`, oldest first. `week`: 7 days; `month`: 30 days; `year`: 12 months, where `date` is the first day of each month. The last point is still going. `422` for any other `period`.
+
 ### GET `/admin/nav-counts`
 
 The numbers next to the menu items: how many things wait for an admin in each section. The app asks on every page change, every minute, and after each decision, so keep it cheap (counts only).

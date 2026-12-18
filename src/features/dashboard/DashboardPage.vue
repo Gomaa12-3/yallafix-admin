@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import StatCard from './components/StatCard.vue'
-import WeekTrend from './components/WeekTrend.vue'
+import RequestTrend from './components/RequestTrend.vue'
+import StatusPill from '@/components/ui/StatusPill.vue'
 import { useDashboard } from './useDashboard'
 import { useFormat } from '@/composables/useFormat'
 
@@ -14,7 +15,22 @@ import { useFormat } from '@/composables/useFormat'
 const { t, locale } = useI18n()
 const auth = useAuthStore()
 const { data, loading, refreshing, error, reload, liveState } = useDashboard()
-const { number } = useFormat()
+const { number, money } = useFormat()
+
+// A clock for the "ends in 12 min" text, ticking every 30 seconds
+const now = ref(Date.now())
+let tick: number | undefined
+onMounted(() => (tick = window.setInterval(() => (now.value = Date.now()), 30_000)))
+onBeforeUnmount(() => window.clearInterval(tick))
+const minutesLeft = (iso: string) => Math.max(0, Math.round((new Date(iso).getTime() - now.value) / 60_000))
+const expiring = computed(() => (data.value?.expiringSoon ?? []).filter((r) => new Date(r.deadlineAt).getTime() > now.value))
+
+const weekStartText = computed(() => {
+  const start = data.value?.moneyThisWeek.weekStart
+  if (!start) return ''
+  const day = new Intl.DateTimeFormat(locale.value === 'ar' ? 'ar-EG' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${start}T12:00:00`))
+  return t('dashboard.money.since', { day })
+})
 
 // What the small dot and line under the numbers say about freshness
 const liveLabel = computed(() => (liveState.value === 'connected' ? t('dashboard.live') : liveState.value === 'lost' ? t('dashboard.liveLost') : t('dashboard.autoRefresh')))
@@ -96,10 +112,66 @@ const updatedAt = computed(() => {
           </ul>
         </section>
 
-        <WeekTrend v-if="data.last7Days.length > 1" class="rise" style="--i: 2" :days="data.last7Days" />
+        <RequestTrend class="rise" style="--i: 2" :week="data.last7Days" />
+
+        <div class="extras">
+          <!-- Requests about to expire (UC-A16 A1). Admins can't act on them, only contact the provider or customer. -->
+          <section class="card box rise" style="--i: 3" aria-labelledby="expiring-title">
+            <h2 id="expiring-title"><AppIcon name="clock" :size="18" />{{ t('dashboard.expiring.title') }}</h2>
+            <p v-if="expiring.length === 0" class="calm">{{ t('dashboard.expiring.none') }}</p>
+            <ul v-else class="box-list">
+              <li v-for="r in expiring" :key="r.id">
+                <RouterLink :to="{ name: 'requestDetail', params: { id: r.id } }" class="box-row">
+                  <span class="main">
+                    <span><span class="num">{{ r.ref }}</span> · {{ r.category }}</span>
+                    <small>{{ t(`dashboard.expiring.${r.kind}`, { name: r.providerName }) }}</small>
+                  </span>
+                  <span class="left" :class="{ urgent: minutesLeft(r.deadlineAt) <= 15 }">{{ t('dashboard.expiring.minutes', { n: number(minutesLeft(r.deadlineAt)) }) }}</span>
+                </RouterLink>
+              </li>
+            </ul>
+          </section>
+
+          <!-- Money in this week, as the server counted it -->
+          <section class="card box rise" style="--i: 4" aria-labelledby="money-title">
+            <h2 id="money-title"><AppIcon name="cash" :size="18" />{{ t('dashboard.money.title') }}</h2>
+            <p class="calm small">{{ weekStartText }}</p>
+            <dl class="money">
+              <div>
+                <dt>{{ t('dashboard.money.deposits') }}</dt>
+                <dd class="num">{{ money(data.moneyThisWeek.deposits) }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('dashboard.money.finalFees') }}</dt>
+                <dd class="num">{{ money(data.moneyThisWeek.finalFees) }}</dd>
+              </div>
+              <div class="total">
+                <dt>{{ t('dashboard.money.commission') }}</dt>
+                <dd class="num">{{ money(data.moneyThisWeek.commission) }}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <!-- One warning away from automatic suspension (PRM-06 providers, PRM-20 customers) -->
+          <section class="card box rise" style="--i: 5" aria-labelledby="limit-title">
+            <h2 id="limit-title"><AppIcon name="alert" :size="18" />{{ t('dashboard.nearLimit.title') }}</h2>
+            <p v-if="data.nearLimit.length === 0" class="calm">{{ t('dashboard.nearLimit.none') }}</p>
+            <ul v-else class="box-list">
+              <li v-for="person in data.nearLimit" :key="person.id">
+                <RouterLink :to="{ name: person.role === 'provider' ? 'providerDetail' : 'customerDetail', params: { id: person.id } }" class="box-row">
+                  <span class="main">
+                    <span>{{ person.name }}</span>
+                    <small>{{ t(`dashboard.nearLimit.${person.role}`) }}</small>
+                  </span>
+                  <StatusPill tone="warning" :label="t('dashboard.nearLimit.count', { n: person.warnings, max: person.limit })" />
+                </RouterLink>
+              </li>
+            </ul>
+          </section>
+        </div>
 
         <!-- Who is on the platform -->
-        <section class="people rise" style="--i: 3" aria-labelledby="people-title">
+        <section class="people rise" style="--i: 6" aria-labelledby="people-title">
           <h2 id="people-title" class="sr-only">{{ t('dashboard.usersTitle') }}</h2>
           <RouterLink :to="{ name: 'customers' }" class="person">
             {{ t('dashboard.stats.customers') }} <span class="num">{{ number(data.counts.customers) }}</span>
@@ -286,6 +358,107 @@ a.person:hover {
   color: #ffd99a;
   font-size: 13px;
   font-weight: 600;
+}
+.extras {
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 1100px) {
+  .extras {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.box {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 16px 18px;
+}
+.box h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+.calm {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.calm.small {
+  margin-top: -6px;
+  font-size: 13px;
+}
+.box-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.box-list li + li {
+  border-top: 1px solid var(--border);
+}
+.box-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 0;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 15px;
+}
+a.box-row:hover {
+  color: var(--select);
+}
+.box-row .main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.box-row small {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.left {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.left.urgent {
+  color: var(--warning);
+}
+.money {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.money div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+}
+.money dt {
+  color: var(--text-muted);
+}
+.money dd {
+  margin: 0;
+  font-weight: 600;
+}
+.money .total {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.money .total dt {
+  color: var(--text);
+  font-weight: 600;
+}
+.money .total dd {
+  font-size: 18px;
 }
 .live-note.warn {
   color: var(--warning);
